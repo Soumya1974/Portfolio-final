@@ -8,6 +8,8 @@ const skills = [
   'Cloudinary', 'JWT & OAuth', 'Blender', 'Git / GitHub', 'REST APIs'
 ];
 
+console.log(skills);
+
 const journeyTimeline = [
   {
     title: 'Started with Development',
