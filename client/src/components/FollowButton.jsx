@@ -109,7 +109,7 @@ export default function FollowButton() {
   };
 
   return (
-    <div className="flex items-center gap-2.5 sm:gap-3 font-mono-code text-xs sm:text-sm">
+    <div className="flex items-center gap-1.5 sm:gap-3 font-mono-code text-[11px] sm:text-sm">
       
       <button
         type="button"
@@ -117,7 +117,7 @@ export default function FollowButton() {
         disabled={isFollowing || isSubmitting}
         title={isFollowing ? 'You are following Soumya' : 'Follow Soumya'}
         aria-label={isFollowing ? 'Following Soumya' : 'Follow Soumya'}
-        className={`px-3 sm:px-4 py-1.5 sm:py-2 font-semibold rounded-sm  transition-all duration-300 flex items-center gap-1.5 select-none ${
+        className={`px-2.5 sm:px-4 py-1 sm:py-2 font-semibold rounded-sm transition-all duration-300 flex items-center gap-1 sm:gap-1.5 select-none whitespace-nowrap ${
           isFollowing
             ? isDark
               ? 'bg-zinc-900 border border-zinc-800 text-zinc-400 cursor-default opacity-90'
@@ -129,7 +129,7 @@ export default function FollowButton() {
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin" />
             <span>Follow</span>
           </>
         ) : isFollowing ? (
@@ -146,10 +146,10 @@ export default function FollowButton() {
       {/* Follower Count & Info Tooltip */}
       <div
         ref={infoRef}
-        className={`relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-sm transition-colors duration-300 ${
+        className={`relative flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-2 rounded-sm transition-colors duration-300 whitespace-nowrap ${
           isDark
-            ? 'bg-zinc-950/80 border-zinc-800/80 text-zinc-400'
-            : 'bg-zinc-50 border-zinc-200 text-zinc-600'
+            ? 'sm:bg-zinc-950/80 text-zinc-400'
+            : 'sm:bg-zinc-50 text-zinc-600'
         }`}
       >
         <span
@@ -159,7 +159,7 @@ export default function FollowButton() {
           }`}
         >
           {!hasLoaded && followerCount === null ? (
-            <span className="inline-block w-6 h-3.5 animate-pulse bg-zinc-700/40 rounded-sm"></span>
+            <span className="inline-block w-5 sm:w-6 h-3 sm:h-3.5 animate-pulse bg-zinc-700/40 rounded-sm"></span>
           ) : (
             formatFollowerCount(followerCount)
           )}
@@ -181,20 +181,20 @@ export default function FollowButton() {
             onFocus={() => setShowTooltip(true)}
             onBlur={() => setShowTooltip(false)}
             aria-label="Follower anonymity information"
-            className={`ml-0.5 p-0.5 rounded-sm transition-colors cursor-pointer flex items-center justify-center ${
+            className={`p-0.5 rounded-sm transition-colors cursor-pointer flex items-center justify-center ${
               isDark
                 ? 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/50'
                 : 'text-zinc-400 hover:text-zinc-800 hover:bg-zinc-200/50'
             }`}
           >
-            <Info className="w-3.5 h-3.5" />
+            <Info className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
           </button>
 
           {/* Attached Tooltip at bottom side of the i icon */}
           {showTooltip && (
             <div
               role="tooltip"
-              className={`absolute top-full mt-2.5 right-0 sm:left-1/2 sm:-translate-x-1/2 w-60 sm:w-68 max-w-[85vw] p-2.5 sm:p-3 rounded-lg text-xs leading-relaxed z-[100] shadow-2xl border backdrop-blur-md select-none animate-fadeIn ${
+              className={`absolute top-full mt-2.5 right-0 sm:left-1/2 sm:-translate-x-1/2 w-56 sm:w-68 max-w-[85vw] p-2.5 sm:p-3 rounded-lg text-xs leading-relaxed whitespace-normal z-[100] shadow-2xl border backdrop-blur-md select-none animate-fadeIn ${
                 isDark
                   ? 'bg-zinc-900/95 border-zinc-800 text-zinc-300 shadow-black/80'
                   : 'bg-white/95 border-zinc-200 text-zinc-700 shadow-zinc-400/40'

@@ -15,7 +15,6 @@ export default function ProfileInfo() {
             isDark ? 'text-white' : 'text-black'
           }`}>
             Soumya
-            <span className='ml-2 text-[12px] font-normal text-zinc-500'>(He/Him)</span>
           </h1>
         </div>
 
@@ -25,11 +24,11 @@ export default function ProfileInfo() {
           I build software with a focus on scalability, performance, and real-world impact. I also do 3D animation and content creation in my free time.
         </p>
 
-        <p className={`text-xs font-mono-code transition-colors duration-300 ${
+        {/* <p className={`text-xs font-mono-code transition-colors duration-300 ${
           isDark ? 'text-zinc-500' : 'text-zinc-500'
         }`}>
           Software Developer, 3D Animator
-        </p>
+        </p> */}
       </div>
 
       {/* Replaced Stats Section */}

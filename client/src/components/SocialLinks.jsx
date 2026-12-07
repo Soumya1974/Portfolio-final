@@ -14,11 +14,15 @@ export default function SocialLinks() {
   ];
 
   return (
-    <div className={`flex items-center space-x-1.5 sm:space-x-2 backdrop-blur-md px-2 py-1 rounded-lg transition-colors duration-300 ${
-      isDark 
-        ? 'text-zinc-400' 
-        : 'text-zinc-600'
-    }`}>
+    <div
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      className={`relative z-30 flex items-center space-x-1.5 sm:space-x-2 backdrop-blur-md px-2 py-1 rounded-lg transition-colors duration-300 ${
+        isDark 
+          ? 'text-zinc-400' 
+          : 'text-zinc-600'
+      }`}
+    >
       {links.map((link) => {
         const Icon = link.icon;
         return (

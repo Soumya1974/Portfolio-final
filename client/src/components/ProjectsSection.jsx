@@ -28,7 +28,7 @@ const projects = [
     description: 'MERN-stack collaborative project management platform engineered for scalable workspace management, RBAC, and dynamic workspace invitations.',
     tags: ['React', 'Tailwind', 'Socket.IO', 'Node.js', 'MongoDB'],
     github: 'https://github.com/Soumya1974/SprintLab',
-    liveUrl: 'https://sprint-lab-gamma.vercel.app/',
+    liveUrl: 'https://sprintlab.online',
     status: 'in_progress_live',
     badge: 'Full Stack'
   },
@@ -45,7 +45,7 @@ const projects = [
 
 // ---- Consistent spacing tokens used everywhere below ----
 const CARD_PADDING = 'p-5';
-const CARD_RADIUS = 'rounded-2xl';
+const CARD_RADIUS = 'rounded';
 const CARD_GAP = 'gap-4';
 const SECTION_TO_GRID_GAP = 'mb-5';
 
@@ -117,10 +117,10 @@ export default function ProjectsSection() {
               key={idx}
               ref={(el) => (cardRefs.current[idx] = el)}
               style={stackStyle}
-              className={`sticky sm:relative sm:top-auto sm:z-auto ${CARD_PADDING} ${CARD_RADIUS} border transition-all duration-300 flex flex-col justify-between group min-h-[150px] shadow-xl sm:shadow-none ${
+              className={`sticky sm:relative sm:top-auto sm:z-auto ${CARD_PADDING} ${CARD_RADIUS} border transition-all duration-300 flex flex-col justify-between group min-h-[150px] ${
                 isDark
-                  ? 'border-zinc-800 bg-black text-white shadow-black/90 hover:border-zinc-700'
-                  : 'border-zinc-200 bg-white text-black shadow-zinc-300/80 hover:border-black'
+                  ? 'border-zinc-800 bg-black text-white hover:border-zinc-700'
+                  : 'border-zinc-200 bg-white text-black hover:border-black'
               }`}
             >
               <div>
@@ -138,13 +138,6 @@ export default function ProjectsSection() {
                       isDark ? 'text-zinc-500 group-hover:text-white' : 'text-zinc-400 group-hover:text-black'
                     }`} />
                   </a>
-                  <span className={`font-mono-code text-[10px] px-1.5 py-0.5 rounded border flex-shrink-0 transition-colors ${
-                    isDark
-                      ? 'bg-zinc-900 text-zinc-300 border-zinc-800'
-                      : 'bg-zinc-100 text-zinc-500 border-zinc-200/60'
-                  }`}>
-                    {project.badge}
-                  </span>
                 </div>
                 <p className={`text-xs leading-relaxed mb-3 transition-colors ${
                   isDark ? 'text-zinc-400' : 'text-zinc-600'
@@ -158,10 +151,10 @@ export default function ProjectsSection() {
                   {project.tags.map((tag, tIdx) => (
                     <span
                       key={tIdx}
-                      className={`font-mono-code text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                      className={`font-mono-code text-[10px] px-1.5 py-0.5 transition-colors ${
                         isDark
-                          ? 'bg-zinc-900 text-zinc-300 border-zinc-800'
-                          : 'bg-zinc-50 text-zinc-600 border-zinc-200/50'
+                          ? 'bg-zinc-900 text-zinc-300'
+                          : 'bg-zinc-50 text-zinc-600'
                       }`}
                     >
                       {tag}
@@ -192,12 +185,11 @@ export default function ProjectsSection() {
                     }`}
                   >
                     <ExternalLink className="w-3 h-3" />
-                    <span>Live</span>
+                    <span>Open</span>
                   </button>
                 </div>
               </div>
 
-              {/* -------------------- DESKTOP SIDE POPOVER (Attached next to card/button on sm+ screens) -------------------- */}
               {isOpen && (
                 <div
                   className={`hidden sm:block absolute z-40 right-0 bottom-full mb-2 w-80 ${CARD_PADDING} ${CARD_RADIUS} border shadow-2xl backdrop-blur-xl animate-fadeIn transition-all ${

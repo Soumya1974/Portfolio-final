@@ -1,5 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
 
 :root {
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
@@ -15,29 +20,39 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.font-mono-code {
-  font-family: 'JetBrains Mono', monospace;
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'JetBrains Mono', monospace;
+  }
 }
 
-/* Custom smooth scrollbar */
+.font-mono-code {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+/* Hide scrollbars */
 ::-webkit-scrollbar {
   width: 0px;
   height: 0px;
   display: none;
 }
 
-/* Horizontal Slider Container */
+/* ---------- Horizontal slider (Instagram-style) ---------- */
 .snap-slider-container {
   display: flex;
   overflow-x: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
+  overscroll-behavior-x: contain;      /* no browser back-swipe / rubber band */
   -ms-overflow-style: none;
   scrollbar-width: none;
+  scroll-snap-type: x mandatory;       /* snapping on ALL screen sizes */
   gap: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -52,15 +67,18 @@ body {
 }
 
 .snap-slider-page {
-  flex: 0 0 100vw;
-  width: 100vw;
-  min-width: 100vw;
-  max-width: 100vw;
+  flex: 0 0 100%;                      /* matches container.clientWidth exactly */
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
   margin: 0 !important;
   padding: 0 !important;
   border: none !important;
   outline: none !important;
   box-sizing: border-box;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;            /* a fast flick can never skip a page */
+  overscroll-behavior-y: contain;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   transform-style: preserve-3d;
@@ -73,31 +91,9 @@ body {
   height: 0 !important;
 }
 
-/* Instant teleport override class */
+/* Snap is switched off only while mouse-dragging and during the instant loop teleport */
+.snap-slider-container.dragging,
 .snap-slider-container.no-smooth-scroll {
-  scroll-behavior: auto !important;
   scroll-snap-type: none !important;
-}
-
-/* Mobile View (< 640px): Native Instagram-Style Touch Snap */
-@media (max-width: 639px) {
-  .snap-slider-container:not(.no-smooth-scroll) {
-    scroll-snap-type: x mandatory !important;
-    scroll-behavior: smooth !important;
-  }
-  .snap-slider-page {
-    scroll-snap-align: start !important;
-    scroll-snap-stop: always !important;
-  }
-}
-
-/* Desktop View (>= 640px): Custom Liquid Smooth Inertial Coasting */
-@media (min-width: 640px) {
-  .snap-slider-container {
-    scroll-snap-type: none !important;
-  }
-  .snap-slider-page {
-    scroll-snap-align: none !important;
-    scroll-snap-stop: normal !important;
-  }
+  scroll-behavior: auto !important;
 }

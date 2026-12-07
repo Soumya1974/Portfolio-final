@@ -31,7 +31,6 @@ const PAGES = ['home', 'about', 'contact', 'hobbies'];
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [pageLoading, setPageLoading] = useState(true);
-  const [scrollProgress, setScrollProgress] = useState(1);
   const { isDark } = useTheme();
 
   const scrollContainerRef = useRef(null);
@@ -40,9 +39,19 @@ export default function App() {
   const isResettingRef = useRef(false);
   const isInitializedRef = useRef(false);
   const scrollDebounceTimerRef = useRef(null);
-  const targetScrollLeftRef = useRef(0);
+  const lastWheelTimeRef = useRef(0);      // last time ANY wheel event arrived (incl. trackpad inertia)
+  const wheelBlockUntilRef = useRef(0);    // ignore leftover wheel events until this timestamp
+  const touchActiveRef = useRef(false);    // finger currently on screen
 
-  // Synchronously lock initial scroll position to Primary Home (Index 1) BEFORE first browser paint
+  // Mouse drag refs
+  const isMouseDownRef = useRef(false);
+  const startXRef = useRef(0);
+  const scrollLeftRef = useRef(0);
+  const startSlideIdxRef = useRef(1);
+  const isDraggingRef = useRef(false);
+  const didDragRef = useRef(false);
+
+  // Lock initial scroll position to Primary Home (Index 1) BEFORE first paint
   useLayoutEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -50,49 +59,111 @@ export default function App() {
     const width = container.clientWidth || window.innerWidth;
     if (width > 0) {
       container.classList.add('no-smooth-scroll');
-      container.style.scrollBehavior = 'auto';
-      const initialX = width * 1;
-      container.scrollLeft = initialX;
-      targetScrollLeftRef.current = initialX;
-      setScrollProgress(1);
+      container.scrollLeft = width * 1;
     }
   }, []);
 
-  // Initial page load timer for splash screen
+  // Splash screen timer
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setPageLoading(false);
-    }, 850);
+    const timer = setTimeout(() => setPageLoading(false), 850);
     return () => clearTimeout(timer);
   }, []);
 
-  // When splash loading ends, ensure Home is locked and cleanly enable smooth user scrolling
+  // When splash ends, make sure Home is locked, run a brief classic sideways peek hint, then enable snapping/smooth scrolling
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
     const width = container.clientWidth || window.innerWidth;
-    if (width > 0) {
-      const initialX = width * 1;
-      container.scrollLeft = initialX;
-      targetScrollLeftRef.current = initialX;
-      setScrollProgress(1);
-    }
+    if (width > 0) container.scrollLeft = width * 1;
 
     if (!pageLoading) {
-      // Re-enable smooth scrolling after home position has firmly settled
-      const timer = setTimeout(() => {
-        isInitializedRef.current = true;
+      let animFrameId = null;
+      let startDelayTimer = null;
+      let cancelled = false;
+
+      const finishIntro = () => {
         if (container) {
           container.classList.remove('no-smooth-scroll');
-          container.style.scrollBehavior = '';
         }
-      }, 150);
-      return () => clearTimeout(timer);
+        isInternalScrollRef.current = false;
+        isInitializedRef.current = true;
+      };
+
+      const cancelIntro = () => {
+        if (cancelled) return;
+        cancelled = true;
+        if (startDelayTimer) clearTimeout(startDelayTimer);
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        finishIntro();
+      };
+
+      // Cancel immediately if user interacts during the hint
+      window.addEventListener('pointerdown', cancelIntro, { once: true, passive: true });
+      window.addEventListener('touchstart', cancelIntro, { once: true, passive: true });
+      window.addEventListener('wheel', cancelIntro, { once: true, passive: true });
+      window.addEventListener('keydown', cancelIntro, { once: true, passive: true });
+
+      startDelayTimer = setTimeout(() => {
+        if (cancelled || !container) return;
+        const w = container.clientWidth || window.innerWidth;
+        if (w <= 0) {
+          finishIntro();
+          return;
+        }
+
+        const baseLeft = w * 1;
+        const peekOffset = Math.min(64, Math.round(w * 0.14));
+        const outDuration = 360;
+        const holdDuration = 100;
+        const backDuration = 420;
+        const totalDuration = outDuration + holdDuration + backDuration;
+
+        isInternalScrollRef.current = true;
+        container.classList.add('no-smooth-scroll');
+
+        const easeInOutCubic = (t) =>
+          t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        let startTime = null;
+        const step = (timestamp) => {
+          if (cancelled || !container) return;
+          if (!startTime) startTime = timestamp;
+          const elapsed = timestamp - startTime;
+
+          if (elapsed < outDuration) {
+            const p = easeInOutCubic(elapsed / outDuration);
+            container.scrollLeft = baseLeft + peekOffset * p;
+            animFrameId = requestAnimationFrame(step);
+          } else if (elapsed < outDuration + holdDuration) {
+            container.scrollLeft = baseLeft + peekOffset;
+            animFrameId = requestAnimationFrame(step);
+          } else if (elapsed < totalDuration) {
+            const p = easeInOutCubic((elapsed - outDuration - holdDuration) / backDuration);
+            container.scrollLeft = baseLeft + peekOffset * (1 - p);
+            animFrameId = requestAnimationFrame(step);
+          } else {
+            container.scrollLeft = baseLeft;
+            finishIntro();
+          }
+        };
+
+        animFrameId = requestAnimationFrame(step);
+      }, 220);
+
+      return () => {
+        cancelled = true;
+        if (startDelayTimer) clearTimeout(startDelayTimer);
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        window.removeEventListener('pointerdown', cancelIntro);
+        window.removeEventListener('touchstart', cancelIntro);
+        window.removeEventListener('wheel', cancelIntro);
+        window.removeEventListener('keydown', cancelIntro);
+      };
     }
   }, [pageLoading]);
 
-  // Responsive window resize to maintain exact page alignment
+  // Keep exact page alignment on resize / orientation change
   useEffect(() => {
     const handleResize = () => {
       const container = scrollContainerRef.current;
@@ -101,17 +172,12 @@ export default function App() {
       if (width <= 0) return;
 
       const currentIdx = Math.round(container.scrollLeft / width);
-      const targetX = width * currentIdx;
       container.classList.add('no-smooth-scroll');
-      container.style.scrollBehavior = 'auto';
-      container.scrollLeft = targetX;
-      targetScrollLeftRef.current = targetX;
-      setScrollProgress(currentIdx);
+      container.scrollLeft = width * currentIdx;
 
       setTimeout(() => {
         if (isInitializedRef.current && container) {
           container.classList.remove('no-smooth-scroll');
-          container.style.scrollBehavior = '';
         }
       }, 50);
     };
@@ -120,10 +186,8 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Trick: toggling overflow off/on for one frame cancels the browser's
-  // native momentum/inertial scrolling, so it can't fight our manual
-  // scrollLeft change right after a teleport. This is the key fix for
-  // the "scrolls back left after a moment on mobile" bug.
+  // Toggling overflow off/on for one frame cancels native momentum scrolling,
+  // so it can't fight our manual scrollLeft change right after a teleport.
   const killMomentumScroll = (container) => {
     const prevOverflow = container.style.overflowX;
     container.style.overflowX = 'hidden';
@@ -131,18 +195,30 @@ export default function App() {
     container.style.overflowX = prevOverflow;
   };
 
-  // Glitch-Free Infinite Boundary Teleporting (Only triggers after swipe settles and after full initialization)
+  // Infinite boundary teleport: only runs once the swipe has fully settled
   const checkInfiniteBoundary = () => {
     const container = scrollContainerRef.current;
     if (!container || isResettingRef.current || !isInitializedRef.current) return;
     const width = container.clientWidth;
     if (width <= 0) return;
 
+    // Don't teleport while the user's input (finger, trackpad inertia, mouse drag) is still going
+    if (
+      touchActiveRef.current ||
+      isMouseDownRef.current ||
+      Date.now() - lastWheelTimeRef.current < 250
+    ) {
+      if (scrollDebounceTimerRef.current) clearTimeout(scrollDebounceTimerRef.current);
+      scrollDebounceTimerRef.current = setTimeout(checkInfiniteBoundary, 120);
+      return;
+    }
+
     const exactIndex = container.scrollLeft / width;
     const roundedIndex = Math.round(exactIndex);
 
     const teleportTo = (fromIdx, toIdx, pageName) => {
       isResettingRef.current = true;
+      wheelBlockUntilRef.current = Date.now() + 500; // swallow any trailing inertia after the jump
       const cloneEl = pageRefs.current[fromIdx];
       const targetEl = pageRefs.current[toIdx];
       if (cloneEl && targetEl) {
@@ -151,39 +227,31 @@ export default function App() {
 
       killMomentumScroll(container);
       container.classList.add('no-smooth-scroll');
-      container.style.scrollBehavior = 'auto';
       const targetX = width * toIdx;
       container.scrollLeft = targetX;
-      targetScrollLeftRef.current = targetX;
-      void container.offsetHeight; // Force instant synchronous layout recalculation
-      setScrollProgress(toIdx);
+      void container.offsetHeight; // force synchronous layout
       setActiveTab(pageName);
 
       setTimeout(() => {
         if (Math.round(container.scrollLeft / width) !== toIdx) {
-          container.style.scrollBehavior = 'auto';
           container.scrollLeft = targetX;
-          targetScrollLeftRef.current = targetX;
           void container.offsetHeight;
         }
         requestAnimationFrame(() => {
           container.classList.remove('no-smooth-scroll');
-          container.style.scrollBehavior = '';
           isResettingRef.current = false;
         });
       }, 150);
     };
 
-    // Teleport left clone (0) -> Primary Hobbies (4)
     if (roundedIndex === 0 && Math.abs(exactIndex - 0) < 0.04) {
-      teleportTo(0, 4, 'hobbies');
+      teleportTo(0, 4, 'hobbies'); // left clone -> primary Hobbies
     } else if (roundedIndex === 5 && Math.abs(exactIndex - 5) < 0.04) {
-      // Teleport right clone (5) -> Primary Home (1)
-      teleportTo(5, 1, 'home');
+      teleportTo(5, 1, 'home'); // right clone -> primary Home
     }
   };
 
-  // 60fps Direct GPU 3D Swipe Tilt Animation (Synchronous while swiping/dragging)
+  // 3D tilt applied directly to the DOM (no React re-render per frame)
   useEffect(() => {
     if (pageLoading) return;
     const container = scrollContainerRef.current;
@@ -192,19 +260,16 @@ export default function App() {
     let ticking = false;
 
     const update3DTransforms = () => {
-      if (!container) return;
       const width = container.clientWidth;
       if (width <= 0) return;
 
       const progress = container.scrollLeft / width;
-      setScrollProgress(progress);
 
       pageRefs.current.forEach((el, slideIdx) => {
         if (!el) return;
         const diff = slideIdx - progress;
         const absDiff = Math.abs(diff);
 
-        // Dynamic 3D Y-axis tilt and smooth depth scaling
         const rotateY = Math.max(-10, Math.min(10, diff * -8));
         const scale = 1 - Math.min(0.04, absDiff * 0.035);
         const origin = diff > 0.01 ? 'left center' : diff < -0.01 ? 'right center' : 'center center';
@@ -223,24 +288,29 @@ export default function App() {
         ticking = true;
       }
 
-      if (scrollDebounceTimerRef.current) {
-        clearTimeout(scrollDebounceTimerRef.current);
-      }
-      scrollDebounceTimerRef.current = setTimeout(() => {
-        checkInfiniteBoundary();
-      }, 60);
+      // Debounce longer than the snap-settle pause so teleport never fires mid-animation
+      if (scrollDebounceTimerRef.current) clearTimeout(scrollDebounceTimerRef.current);
+      scrollDebounceTimerRef.current = setTimeout(checkInfiniteBoundary, 140);
+    };
+
+    // Modern browsers tell us exactly when scrolling (incl. snapping) has finished
+    const handleScrollEnd = () => {
+      if (scrollDebounceTimerRef.current) clearTimeout(scrollDebounceTimerRef.current);
+      checkInfiniteBoundary();
     };
 
     container.addEventListener('scroll', handleScroll, { passive: true });
+    container.addEventListener('scrollend', handleScrollEnd);
     update3DTransforms();
 
     return () => {
       container.removeEventListener('scroll', handleScroll);
+      container.removeEventListener('scrollend', handleScrollEnd);
       if (scrollDebounceTimerRef.current) clearTimeout(scrollDebounceTimerRef.current);
     };
   }, [pageLoading]);
 
-  // IntersectionObserver to synchronize activeTab with Navbar when user swipes horizontally
+  // Keep Navbar tab in sync while swiping
   useEffect(() => {
     if (pageLoading) return;
     const container = scrollContainerRef.current;
@@ -258,10 +328,7 @@ export default function App() {
           }
         });
       },
-      {
-        root: container,
-        threshold: 0.55,
-      }
+      { root: container, threshold: 0.55 }
     );
 
     pageRefs.current.forEach((el) => {
@@ -271,7 +338,7 @@ export default function App() {
     return () => observer.disconnect();
   }, [pageLoading]);
 
-  // Navigate to primary page smoothly when Navbar tab is clicked
+  // Navbar click -> smooth scroll to primary page
   const handleNavClick = (pageName) => {
     setActiveTab(pageName);
     const primaryIndexMap = { home: 1, about: 2, contact: 3, hobbies: 4 };
@@ -282,210 +349,177 @@ export default function App() {
       isInternalScrollRef.current = true;
       const width = container.clientWidth;
       if (width > 0) {
-        const targetX = width * targetIdx;
-        targetScrollLeftRef.current = targetX;
-        container.scrollTo({
-          left: targetX,
-          behavior: 'smooth',
-        });
+        container.scrollTo({ left: width * targetIdx, behavior: 'smooth' });
       }
-
       setTimeout(() => {
         isInternalScrollRef.current = false;
       }, 1000);
     }
   };
 
-  // Liquid Inertial Coasting & Soft Magnetic Landing Engine
+  // Wheel / trackpad: exactly one page per gesture, using native smooth scroll
   useEffect(() => {
     if (pageLoading) return;
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    let animFrameId = null;
-    let wheelTimeout = null;
-
-    const lerpToTarget = () => {
-      if (!container || isResettingRef.current) return;
-      const current = container.scrollLeft;
-      const diff = targetScrollLeftRef.current - current;
-
-      if (Math.abs(diff) > 0.4) {
-        container.scrollLeft = current + diff * 0.12;
-        animFrameId = requestAnimationFrame(lerpToTarget);
-      } else {
-        container.scrollLeft = targetScrollLeftRef.current;
-        animFrameId = null;
-      }
-    };
-
-    const settleOnNearestPage = () => {
-      if (!container || isResettingRef.current) return;
-      const width = container.clientWidth;
-      if (width <= 0) return;
-
-      const nearestIdx = Math.round(container.scrollLeft / width);
-      targetScrollLeftRef.current = nearestIdx * width;
-      if (!animFrameId) {
-        animFrameId = requestAnimationFrame(lerpToTarget);
-      }
-    };
+    let locked = false;
+    let unlockTimer = null;
 
     const handleWheel = (e) => {
-      if (isResettingRef.current) return;
-      // Check if user is scrolling inside a vertical inner container
-      const target = e.target;
-      const isInnerScrollable = target.closest('.overflow-y-auto, .react-activity-calendar');
+      // Only intercept horizontal gestures (or Shift + wheel); vertical stays vertical
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
+      if (!horizontal) return;
+      e.preventDefault();
 
-      if (isInnerScrollable && isInnerScrollable !== container) {
-        const { scrollTop, scrollHeight, clientHeight } = isInnerScrollable;
-        const isScrollableVertically = scrollHeight > clientHeight + 4;
-        const isAtTop = scrollTop <= 2;
-        const isAtBottom = scrollTop + clientHeight >= scrollHeight - 4;
+      // Every horizontal event (even tiny inertia tail ones) keeps the gesture "alive"
+      lastWheelTimeRef.current = Date.now();
+      clearTimeout(unlockTimer);
+      unlockTimer = setTimeout(() => {
+        locked = false;
+      }, 200);
 
-        if (isScrollableVertically) {
-          if ((e.deltaY < 0 && !isAtTop) || (e.deltaY > 0 && !isAtBottom)) {
-            return; // Allow vertical scrolling inside current slide content
-          }
-        }
+      // Swallow events during a teleport and for a moment after it
+      if (isResettingRef.current || Date.now() < wheelBlockUntilRef.current) {
+        locked = true;
+        return;
       }
 
-      if (Math.abs(e.deltaY) > 0 || Math.abs(e.deltaX) > 0) {
-        e.preventDefault();
-        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        const width = container.clientWidth;
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 4) return;
+      if (locked) return;
+      locked = true;
 
-        if (width > 0) {
-          targetScrollLeftRef.current = Math.max(0, Math.min(width * 5, targetScrollLeftRef.current + delta * 0.95));
-
-          if (!animFrameId) {
-            animFrameId = requestAnimationFrame(lerpToTarget);
-          }
-
-          if (wheelTimeout) clearTimeout(wheelTimeout);
-          wheelTimeout = setTimeout(() => {
-            settleOnNearestPage();
-          }, 140);
-        }
-      }
+      const width = container.clientWidth;
+      if (width <= 0) return;
+      const idx = Math.round(container.scrollLeft / width);
+      const next = Math.max(0, Math.min(SLIDES.length - 1, idx + (delta > 0 ? 1 : -1)));
+      container.scrollTo({ left: next * width, behavior: 'smooth' });
     };
 
     container.addEventListener('wheel', handleWheel, { passive: false });
     return () => {
       container.removeEventListener('wheel', handleWheel);
-      if (animFrameId) cancelAnimationFrame(animFrameId);
-      if (wheelTimeout) clearTimeout(wheelTimeout);
+      clearTimeout(unlockTimer);
     };
   }, [pageLoading]);
 
-  // Keyboard Left & Right Arrow Navigation for Desktop
+  // Track finger-down so the teleport never fires while a touch swipe is in progress
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const onStart = () => {
+      touchActiveRef.current = true;
+    };
+    const onEnd = () => {
+      touchActiveRef.current = false;
+      // re-check once the snap animation has had time to settle
+      if (scrollDebounceTimerRef.current) clearTimeout(scrollDebounceTimerRef.current);
+      scrollDebounceTimerRef.current = setTimeout(checkInfiniteBoundary, 200);
+    };
+
+    container.addEventListener('touchstart', onStart, { passive: true });
+    container.addEventListener('touchend', onEnd, { passive: true });
+    container.addEventListener('touchcancel', onEnd, { passive: true });
+    return () => {
+      container.removeEventListener('touchstart', onStart);
+      container.removeEventListener('touchend', onEnd);
+      container.removeEventListener('touchcancel', onEnd);
+    };
+  }, []);
+
+  // Keyboard arrows (clamped; the clone slides make the loop seamless)
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       const container = scrollContainerRef.current;
-      if (!container) return;
+      if (!container || isResettingRef.current) return;
       const width = container.clientWidth;
       if (width <= 0) return;
 
-      const currentSlideIdx = Math.round(container.scrollLeft / width);
+      const idx = Math.round(container.scrollLeft / width);
+      const next =
+        e.key === 'ArrowRight'
+          ? Math.min(SLIDES.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
 
-      if (e.key === 'ArrowRight') {
-        const nextIdx = (currentSlideIdx + 1) % SLIDES.length;
-        isInternalScrollRef.current = true;
-        container.scrollTo({ left: nextIdx * width, behavior: 'smooth' });
-        setTimeout(() => { isInternalScrollRef.current = false; }, 400);
-      } else if (e.key === 'ArrowLeft') {
-        const prevIdx = (currentSlideIdx - 1 + SLIDES.length) % SLIDES.length;
-        isInternalScrollRef.current = true;
-        container.scrollTo({ left: prevIdx * width, behavior: 'smooth' });
-        setTimeout(() => { isInternalScrollRef.current = false; }, 400);
-      }
+      isInternalScrollRef.current = true;
+      container.scrollTo({ left: next * width, behavior: 'smooth' });
+      setTimeout(() => {
+        isInternalScrollRef.current = false;
+      }, 400);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Mouse Drag Swiping for Desktop
-  const isMouseDownRef = useRef(false);
-  const startXRef = useRef(0);
-  const scrollLeftRef = useRef(0);
-  const isDraggingRef = useRef(false);
-
+  // Mouse drag (desktop): snap is switched off while dragging, then glides one page
   const handleMouseDown = (e) => {
     if (e.button !== 0) return;
     const container = scrollContainerRef.current;
     if (!container) return;
+    const width = container.clientWidth || 1;
     isMouseDownRef.current = true;
     isDraggingRef.current = false;
+    didDragRef.current = false;
     startXRef.current = e.pageX - container.offsetLeft;
     scrollLeftRef.current = container.scrollLeft;
+    startSlideIdxRef.current = Math.round(container.scrollLeft / width);
   };
 
   const handleMouseMove = (e) => {
     if (!isMouseDownRef.current) return;
     const container = scrollContainerRef.current;
     if (!container) return;
-    const x = e.pageX - container.offsetLeft;
-    const walk = (x - startXRef.current) * 1.5;
-    if (Math.abs(walk) > 5) {
+    const width = container.clientWidth || 1;
+    const walk = (e.pageX - container.offsetLeft - startXRef.current) * 1.2;
+
+    if (Math.abs(walk) > 5 && !isDraggingRef.current) {
       isDraggingRef.current = true;
+      didDragRef.current = true;
+      container.classList.add('dragging');
     }
-    container.scrollLeft = scrollLeftRef.current - walk;
+    if (isDraggingRef.current) {
+      const s = startSlideIdxRef.current;
+      const minX = Math.max(0, (s - 1) * width);
+      const maxX = Math.min((SLIDES.length - 1) * width, (s + 1) * width);
+      container.scrollLeft = Math.max(minX, Math.min(maxX, scrollLeftRef.current - walk));
+    }
   };
 
   const handleMouseUpOrLeave = () => {
     if (!isMouseDownRef.current) return;
     isMouseDownRef.current = false;
     const container = scrollContainerRef.current;
-    if (!container) return;
-
-    // Mobile layout (<640px) uses native touch snap like before
-    if (window.innerWidth < 640) return;
+    if (!container || !isDraggingRef.current) return;
+    isDraggingRef.current = false;
 
     const width = container.clientWidth;
-    if (width > 0 && isDraggingRef.current) {
-      const nearestIdx = Math.round(container.scrollLeft / width);
-      const targetX = nearestIdx * width;
-      const startX = container.scrollLeft;
-      let startTime = null;
-
-      const animateLanding = (timestamp) => {
-        if (!startTime) startTime = timestamp;
-        const elapsed = timestamp - startTime;
-        const duration = 380;
-        const progress = Math.min(1, elapsed / duration);
-        const easeOut = 1 - Math.pow(1 - progress, 3);
-        container.scrollLeft = startX + (targetX - startX) * easeOut;
-
-        if (progress < 1) {
-          requestAnimationFrame(animateLanding);
-        }
-      };
-
-      requestAnimationFrame(animateLanding);
+    if (width <= 0) {
+      container.classList.remove('dragging');
+      return;
     }
+    const s = startSlideIdxRef.current;
+    const delta = container.scrollLeft - s * width;
+    const threshold = Math.min(100, width * 0.15);
+
+    let target = s;
+    if (delta > threshold) target = Math.min(SLIDES.length - 1, s + 1);
+    else if (delta < -threshold) target = Math.max(0, s - 1);
+
+    container.classList.remove('dragging'); // snapping back on
+    container.scrollTo({ left: target * width, behavior: 'smooth' });
   };
 
-  // Glitch-Free 3D Perspective Tilt Transform Calculator (Responsive for Desktop & Mobile)
-  const getPageStyle = (pageIndex) => {
-    const diff = pageIndex - scrollProgress;
-    const absDiff = Math.abs(diff);
-
-    // Dynamic 3D Y-axis tilt and smooth depth scaling
-    const rotateY = Math.max(-10, Math.min(10, diff * -8));
-    const scale = 1 - Math.min(0.04, absDiff * 0.035);
-
-    // Anchor transformOrigin to adjacent page edge so slides stay contiguous without opening background gaps
-    const origin = diff > 0.01 ? 'left center' : diff < -0.01 ? 'right center' : 'center center';
-
-    return {
-      transform: `perspective(1200px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
-      transformOrigin: origin,
-      WebkitBackfaceVisibility: 'hidden',
-      backfaceVisibility: 'hidden',
-      transformStyle: 'preserve-3d',
-      willChange: 'transform',
-    };
+  // Don't fire link/button clicks at the end of a drag
+  const handleClickCapture = (e) => {
+    if (didDragRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      didDragRef.current = false;
+    }
   };
 
   const renderPageContent = (pageName) => {
@@ -495,23 +529,8 @@ export default function App() {
           <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full space-y-6 pb-12 pt-2">
             <ProfileHeader />
             <div className="relative">
-              {/* Donut Ring - half-faded, low opacity, theme-responsive */}
-              {/* <div
-                className="pointer-events-none absolute z-0"
-                style={{
-                  width: '400px',
-                  height: '400px',
-                  top: '-40px',
-                  right: '-10px',
-                  borderRadius: '50%',
-                  border: `35px solid ${isDark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.035)'}`,
-                  transform: 'rotate(90deg)',
-                  maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 30%)',
-                  WebkitMaskImage: 'linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 30%)',
-                }}
-              /> */}
               <div className="relative z-10">
-                <ProfileInfo />
+                {/* <ProfileInfo /> */}
                 <HomeAboutSection />
               </div>
             </div>
@@ -521,7 +540,6 @@ export default function App() {
             <RecentCommits />
             <GitHubPushChart />
             <ConnectSection setActiveTab={handleNavClick} />
-            {/* <Footer /> */}
           </div>
         );
       case 'about':
@@ -548,26 +566,24 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen font-sans transition-colors duration-300 overflow-x-hidden ${
-      isDark 
-        ? 'bg-black text-white selection:bg-white selection:text-black' 
-        : 'bg-white text-black selection:bg-zinc-900 selection:text-white'
-    }`}>
+    <div
+      className={`min-h-screen font-sans transition-colors duration-300 overflow-x-hidden ${
+        isDark
+          ? 'bg-black text-white selection:bg-white selection:text-black'
+          : 'bg-white text-black selection:bg-zinc-900 selection:text-white'
+      }`}
+    >
       {/* Splash Screen Loading Overlay */}
       {pageLoading && (
-        <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center transition-opacity duration-300 ${
-          isDark ? 'bg-black text-white' : 'bg-white text-black'
-        }`}>
+        <div
+          className={`fixed inset-0 z-50 flex flex-col items-center justify-center transition-opacity duration-300 ${
+            isDark ? 'bg-black text-white' : 'bg-white text-black'
+          }`}
+        >
           <style>{`
             @keyframes waveBounce {
-              0%, 60%, 100% {
-                transform: translateY(0);
-                opacity: 0.3;
-              }
-              30% {
-                transform: translateY(-10px);
-                opacity: 1;
-              }
+              0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+              30% { transform: translateY(-10px); opacity: 1; }
             }
             .wave-dot-1 { animation: waveBounce 1.2s infinite ease-in-out 0s; }
             .wave-dot-2 { animation: waveBounce 1.2s infinite ease-in-out 0.2s; }
@@ -584,35 +600,23 @@ export default function App() {
       {/* Top Navbar Header */}
       <Navbar activeTab={activeTab} setActiveTab={handleNavClick} />
 
-      {/* Infinite Horizontal Snap Page Container with Glitch-Free 3D Tilt */}
-      <main 
-        ref={(el) => {
-          scrollContainerRef.current = el;
-          if (el && !isInitializedRef.current) {
-            const width = el.clientWidth || window.innerWidth;
-            if (width > 0) {
-              el.classList.add('no-smooth-scroll');
-              el.style.scrollBehavior = 'auto';
-              const targetX = width * 1;
-              el.scrollLeft = targetX;
-              targetScrollLeftRef.current = targetX;
-            }
-          }
-        }}
+      {/* Infinite horizontal snap container */}
+      <main
+        ref={scrollContainerRef}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUpOrLeave}
         onMouseLeave={handleMouseUpOrLeave}
-        className={`snap-slider-container no-smooth-scroll w-full h-[calc(100vh-4rem)] select-none cursor-grab active:cursor-grabbing border-0 p-0 m-0 outline-none ring-0 ${
+        onClickCapture={handleClickCapture}
+        className={`snap-slider-container w-full h-[calc(100vh-4rem)] select-none cursor-grab active:cursor-grabbing border-0 p-0 m-0 outline-none ring-0 ${
           isDark ? 'bg-black text-white' : 'bg-white text-black'
         }`}
       >
         {SLIDES.map((slide, slideIdx) => (
-          <div 
+          <div
             key={slide.id}
             ref={(el) => (pageRefs.current[slideIdx] = el)}
             data-page={slide.page}
-            style={getPageStyle(slideIdx)}
             className={`snap-slider-page h-full overflow-y-auto overflow-x-hidden box-border border-0 p-0 m-0 outline-none ring-0 ${
               isDark ? 'bg-black text-white' : 'bg-white text-black'
             }`}

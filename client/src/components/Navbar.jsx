@@ -27,7 +27,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
         <div className="flex items-center gap-3">
           <button 
             onClick={() => handleNavClick('home')} 
-            className={`font-mono-code text-lg sm:text-xl font-medium tracking-tight transition-opacity cursor-pointer hover:opacity-75 ${
+            className={`font-mono text-lg sm:text-xl font-medium tracking-tight transition-opacity cursor-pointer hover:opacity-75 ${
               isDark ? 'text-white' : 'text-black'
             }`}
           >
@@ -38,7 +38,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
         {/* Right side: Desktop Nav + Theme Toggle */}
         <div className="flex items-center space-x-5 sm:space-x-8">
           {/* Desktop Navigation Links */}
-          <nav className={`hidden sm:flex items-center space-x-6 sm:space-x-8 font-mono-code text-sm ${
+          <nav className={`hidden sm:flex items-center space-x-6 sm:space-x-8 font-mono text-sm ${
             isDark ? 'text-zinc-400' : 'text-zinc-500'
           }`}>
             {navItems.map((item) => (
@@ -72,7 +72,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           {/* Desktop Text-Only Theme Toggle Button (Hidden on Mobile) */}
           <button
             onClick={toggleTheme}
-            className={`hidden sm:inline-block font-mono-code text-xs px-2.5 py-1 transition-all cursor-pointer font-medium ${
+            className={`hidden sm:inline-block font-mono text-xs px-2.5 py-1 transition-all cursor-pointer font-medium ${
               isDark
                 ? 'text-zinc-400 hover:text-white'
                 : 'text-zinc-500 hover:text-black'
@@ -100,7 +100,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
       {/* Mobile Navigation Dropdown Drawer (Positions on top of Hero Section) */}
       {mobileMenuOpen && (
         <div 
-          className={`sm:hidden absolute top-full left-0 right-0 z-50 border-b backdrop-blur-xl px-4 py-3.5 font-mono-code text-sm space-y-2 shadow-2xl ${
+          className={`sm:hidden absolute top-full left-0 right-0 z-50 border-b backdrop-blur-xl px-4 py-3.5 font-mono text-sm space-y-2 shadow-2xl ${
             isDark ? 'border-zinc-800 bg-black/95 text-zinc-300' : 'border-zinc-200 bg-white/95 text-zinc-700'
           }`}
           style={{
@@ -188,10 +188,10 @@ export default function Navbar({ activeTab, setActiveTab }) {
               }`}
             >
               <span>theme</span>
-              <span className={`text-xs px-2.5 py-1 rounded border font-mono-code ${
+              <span className={`text-xs px-2.5 py-1 font-mono ${
                 isDark 
-                  ? 'bg-zinc-900 border-zinc-800 text-white' 
-                  : 'bg-zinc-100 border-zinc-200 text-black'
+                  ? 'bg-zinc-900 text-white' 
+                  : 'bg-zinc-100 text-black'
               }`}>
                 {isDark ? 'light' : 'dark'}
               </span>

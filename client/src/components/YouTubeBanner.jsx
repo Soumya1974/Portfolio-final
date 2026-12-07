@@ -159,7 +159,7 @@ export default function YouTubeBanner() {
       }`}>
         <div className="max-w-xl">
           {/* Hacker Decoded Changing Text */}
-          <h2 className={`text-lg sm:text-2xl font-bold font-mono-code tracking-tight flex items-center justify-center ${
+          <h2 className={`text-lg sm:text-2xl font-bold font-mono tracking-tight flex items-center justify-center ${
             isDark ? 'text-white' : 'text-black'
           }`}>
             {displayText || targetText}
