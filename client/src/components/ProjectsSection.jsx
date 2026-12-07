@@ -76,10 +76,14 @@ export default function ProjectsSection() {
     }
   };
 
-  // Close desktop popover when clicking outside
+  // Close desktop popover when clicking outside (ignore clicks inside portaled mobile modal)
   useEffect(() => {
     const handleOutsideClick = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target) &&
+        !e.target.closest('[data-project-modal="true"]')
+      ) {
         setActiveIdx(null);
       }
     };
@@ -192,6 +196,7 @@ export default function ProjectsSection() {
 
               {isOpen && (
                 <div
+                  onMouseDown={(e) => e.stopPropagation()}
                   className={`hidden sm:block absolute z-40 right-0 bottom-full mb-2 w-80 ${CARD_PADDING} ${CARD_RADIUS} border shadow-2xl backdrop-blur-xl animate-fadeIn transition-all ${
                     isDark
                       ? 'bg-zinc-950/95 border-zinc-800 text-white shadow-black/80'
@@ -232,7 +237,11 @@ export default function ProjectsSection() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => setActiveIdx(null)}
-                        className="w-full py-2 px-3 rounded-lg font-semibold bg-white text-black hover:bg-zinc-200 dark:bg-white dark:text-black transition-all text-center flex items-center justify-center space-x-1.5 shadow-xs"
+                        className={`w-full py-2 px-3 rounded-lg font-semibold transition-all text-center flex items-center justify-center space-x-1.5 shadow-xs ${
+                          isDark
+                            ? 'bg-white text-black hover:bg-zinc-200'
+                            : 'bg-zinc-900 text-white hover:bg-black'
+                        }`}
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Proceed to Live Demo</span>
@@ -260,6 +269,8 @@ export default function ProjectsSection() {
               {/* -------------------- MOBILE CENTERED OVERLAY MODAL (< sm screens) -------------------- */}
               {isOpen && typeof document !== 'undefined' && createPortal(
                 <div
+                  data-project-modal="true"
+                  onMouseDown={(e) => e.stopPropagation()}
                   className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs sm:hidden animate-fadeIn"
                   onClick={() => setActiveIdx(null)}
                 >
@@ -301,7 +312,11 @@ export default function ProjectsSection() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => setActiveIdx(null)}
-                          className="w-full py-2.5 px-4 rounded-lg font-semibold bg-white text-black hover:bg-zinc-200 dark:bg-white dark:text-black transition-all text-center flex items-center justify-center space-x-1.5 shadow-xs"
+                          className={`w-full py-2.5 px-4 rounded-lg font-semibold transition-all text-center flex items-center justify-center space-x-1.5 shadow-xs ${
+                            isDark
+                              ? 'bg-white text-black hover:bg-zinc-200'
+                              : 'bg-zinc-900 text-white hover:bg-black'
+                          }`}
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>Proceed to Live Demo</span>
