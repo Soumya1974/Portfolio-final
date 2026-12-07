@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { UserPlus, UserCheck, Users, Loader2, Info } from 'lucide-react';
+import { UserPlus, UserCheck, Loader2, Info } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
 
 const BACKEND_URL =
@@ -83,7 +83,6 @@ export default function FollowButton() {
   }, []);
 
   const handleFollow = async () => {
-    
     if (isFollowing || isSubmitting) return;
 
     setIsSubmitting(true);
@@ -95,80 +94,78 @@ export default function FollowButton() {
         if (typeof data.count === 'number') {
           setFollowerCount(data.count);
         }
-        
         setIsFollowing(true);
       } else {
         throw new Error(data.error || 'Failed to follow');
       }
     } catch (err) {
       console.error('Error while following:', err.response?.data?.error || err.message);
-      
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const border = isDark ? 'border-zinc-700' : 'border-zinc-300';
+
   return (
-    <div className="flex items-center gap-1.5 sm:gap-3 font-mono-code text-[11px] sm:text-sm">
-      
+    <div className="inline-flex items-stretch h-9 sm:h-10 font-sans text-xs sm:text-sm select-none">
+      <style>{`
+        @keyframes followTipIn {
+          from { opacity: 0; transform: translateY(-4px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .follow-tip-in { animation: followTipIn 0.15s ease-out forwards; }
+      `}</style>
+
+      {/* Action segment */}
       <button
         type="button"
         onClick={handleFollow}
         disabled={isFollowing || isSubmitting}
         title={isFollowing ? 'You are following Soumya' : 'Follow Soumya'}
         aria-label={isFollowing ? 'Following Soumya' : 'Follow Soumya'}
-        className={`px-2.5 sm:px-4 py-1 sm:py-2 font-semibold rounded-sm transition-all duration-300 flex items-center gap-1 sm:gap-1.5 select-none whitespace-nowrap ${
+        className={`inline-flex items-center gap-2 pl-4 pr-4 sm:pl-5 sm:pr-5 font-semibold rounded-l-full border transition-all duration-200 whitespace-nowrap ${
           isFollowing
             ? isDark
-              ? 'bg-zinc-900 border border-zinc-800 text-zinc-400 cursor-default opacity-90'
-              : 'bg-zinc-100 border border-zinc-300 text-zinc-600 cursor-default opacity-90'
+              ? 'bg-zinc-900 border-zinc-700 text-zinc-300 cursor-default'
+              : 'bg-zinc-100 border-zinc-300 text-zinc-700 cursor-default'
             : isDark
-              ? 'bg-white text-black hover:bg-zinc-200 active:scale-95 cursor-pointer'
-              : 'bg-zinc-900 text-white hover:bg-black active:scale-95 cursor-pointer'
+              ? 'bg-white border-white text-black hover:bg-zinc-200 active:scale-[0.97] cursor-pointer'
+              : 'bg-zinc-900 border-zinc-900 text-white hover:bg-black active:scale-[0.97] cursor-pointer'
         } ${isSubmitting ? 'opacity-80' : ''}`}
       >
         {isSubmitting ? (
-          <>
-            <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin" />
-            <span>Follow</span>
-          </>
+          <Loader2 className="w-4 h-4 animate-spin" />
         ) : isFollowing ? (
-          <>
-            <span>Following</span>
-          </>
+          <UserCheck className="w-4 h-4" />
         ) : (
-          <>
-            <span>Follow</span>
-          </>
+          <UserPlus className="w-4 h-4" />
         )}
+        <span>{isFollowing ? 'Following' : 'Follow'}</span>
       </button>
 
-      {/* Follower Count & Info Tooltip */}
+      {/* Count segment (attached to the button) */}
       <div
         ref={infoRef}
-        className={`relative flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-2 rounded-sm transition-colors duration-300 whitespace-nowrap ${
-          isDark
-            ? 'sm:bg-zinc-950/80 text-zinc-400'
-            : 'sm:bg-zinc-50 text-zinc-600'
+        className={`relative inline-flex items-center gap-1.5 pl-3 pr-2 sm:pl-4 sm:pr-3 -ml-px rounded-r-full border whitespace-nowrap transition-colors duration-300 ${border} ${
+          isDark ? 'bg-zinc-950 text-zinc-400' : 'bg-white text-zinc-600'
         }`}
       >
         <span
           title={`${(followerCount ?? 0).toLocaleString()} ${followerCount === 1 ? 'follower' : 'followers'}`}
-          className={`font-semibold tracking-tight transition-colors duration-300 ${
-            isDark ? 'text-zinc-200' : 'text-zinc-900'
-          }`}
+          className={`font-bold tabular-nums ${isDark ? 'text-white' : 'text-black'}`}
         >
           {!hasLoaded && followerCount === null ? (
-            <span className="inline-block w-5 sm:w-6 h-3 sm:h-3.5 animate-pulse bg-zinc-700/40 rounded-sm"></span>
+            <span className="inline-block w-5 h-3.5 animate-pulse bg-zinc-500/40 rounded-sm align-middle" />
           ) : (
             formatFollowerCount(followerCount)
           )}
         </span>
-        <span className="text-[11px] sm:text-xs">
+        <span className="hidden sm:inline">
           {followerCount === 1 ? 'follower' : 'followers'}
         </span>
 
-        {/* Info Icon & Attached Dropdown Tooltip at bottom side */}
+        {/* Info icon + tooltip */}
         <div className="relative inline-flex items-center">
           <button
             type="button"
@@ -181,31 +178,27 @@ export default function FollowButton() {
             onFocus={() => setShowTooltip(true)}
             onBlur={() => setShowTooltip(false)}
             aria-label="Follower anonymity information"
-            className={`p-0.5 rounded-sm transition-colors cursor-pointer flex items-center justify-center ${
+            className={`p-1 rounded-full transition-colors cursor-pointer flex items-center justify-center ${
               isDark
-                ? 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/50'
-                : 'text-zinc-400 hover:text-zinc-800 hover:bg-zinc-200/50'
+                ? 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800'
+                : 'text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100'
             }`}
           >
-            <Info className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
-          {/* Attached Tooltip at bottom side of the i icon */}
           {showTooltip && (
             <div
               role="tooltip"
-              className={`absolute top-full mt-2.5 right-0 sm:left-1/2 sm:-translate-x-1/2 w-56 sm:w-68 max-w-[85vw] p-2.5 sm:p-3 rounded-lg text-xs leading-relaxed whitespace-normal z-[100] shadow-2xl border backdrop-blur-md select-none animate-fadeIn ${
+              className={`follow-tip-in absolute top-full mt-3 right-0 w-56 sm:w-64 max-w-[85vw] p-3 rounded-lg text-xs leading-relaxed whitespace-normal z-[100] shadow-2xl border select-none ${
                 isDark
-                  ? 'bg-zinc-900/95 border-zinc-800 text-zinc-300 shadow-black/80'
-                  : 'bg-white/95 border-zinc-200 text-zinc-700 shadow-zinc-400/40'
+                  ? 'bg-zinc-900 border-zinc-800 text-zinc-300 shadow-black/80'
+                  : 'bg-white border-zinc-200 text-zinc-700 shadow-zinc-400/40'
               }`}
             >
-              <p className="text-[11px] sm:text-xs leading-relaxed font-sans">
-                You’ll remain anonymous. No personal data will be stored, and once you follow, you won’t be able to unfollow.
-              </p>
-              {/* Arrow on top pointing up to the i icon */}
+              You’ll remain anonymous. No personal data will be stored, and once you follow, you won’t be able to unfollow.
               <div
-                className={`absolute right-1.5 sm:left-1/2 sm:-translate-x-1/2 bottom-full w-2 h-2 rotate-45 border-l border-t ${
+                className={`absolute right-2.5 bottom-full w-2 h-2 translate-y-1 rotate-45 border-l border-t ${
                   isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'
                 }`}
               />
@@ -216,4 +209,3 @@ export default function FollowButton() {
     </div>
   );
 }
-
