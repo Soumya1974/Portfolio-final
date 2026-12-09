@@ -105,10 +105,14 @@ export default function FollowButton() {
     }
   };
 
-  const border = isDark ? 'border-zinc-700' : 'border-zinc-300';
+  const border = isDark ? 'border-zinc-500' : 'border-zinc-900';
 
   return (
-    <div className="inline-flex items-stretch h-9 sm:h-10 font-sans text-xs sm:text-sm select-none">
+    <div
+      className={`inline-flex items-stretch h-9 font-sans text-xs sm:text-sm select-none border-[1.5px] rounded-[3px] ${border} ${
+        isDark ? 'bg-zinc-950' : 'bg-white'
+      }`}
+    >
       <style>{`
         @keyframes followTipIn {
           from { opacity: 0; transform: translateY(-4px); }
@@ -124,31 +128,39 @@ export default function FollowButton() {
         disabled={isFollowing || isSubmitting}
         title={isFollowing ? 'You are following Soumya' : 'Follow Soumya'}
         aria-label={isFollowing ? 'Following Soumya' : 'Follow Soumya'}
-        className={`inline-flex items-center gap-2 pl-4 pr-4 sm:pl-5 sm:pr-5 font-semibold rounded-l-full border transition-all duration-200 whitespace-nowrap ${
+        className={`inline-flex items-center gap-2 px-3.5 font-semibold transition-colors duration-150 whitespace-nowrap ${
           isFollowing
             ? isDark
-              ? 'bg-zinc-900 border-zinc-700 text-zinc-300 cursor-default'
-              : 'bg-zinc-100 border-zinc-300 text-zinc-700 cursor-default'
+              ? 'bg-zinc-900 text-zinc-400 cursor-default'
+              : 'bg-zinc-100 text-zinc-600 cursor-default'
             : isDark
-              ? 'bg-white border-white text-black hover:bg-zinc-200 active:scale-[0.97] cursor-pointer'
-              : 'bg-zinc-900 border-zinc-900 text-white hover:bg-black active:scale-[0.97] cursor-pointer'
+              ? 'bg-white text-black hover:bg-zinc-200 cursor-pointer'
+              : 'bg-zinc-900 text-white hover:bg-black cursor-pointer'
         } ${isSubmitting ? 'opacity-80' : ''}`}
       >
         {isSubmitting ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
         ) : isFollowing ? (
-          <UserCheck className="w-4 h-4" />
+          <UserCheck className="w-3.5 h-3.5" />
         ) : (
-          <UserPlus className="w-4 h-4" />
+          <UserPlus className="w-3.5 h-3.5" />
         )}
         <span>{isFollowing ? 'Following' : 'Follow'}</span>
       </button>
 
-      {/* Count segment (attached to the button) */}
+      {/* Dashed divider */}
+      <div
+        aria-hidden="true"
+        className={`self-stretch my-1 border-l border-dashed ${
+          isDark ? 'border-zinc-600' : 'border-zinc-400'
+        }`}
+      />
+
+      {/* Count segment */}
       <div
         ref={infoRef}
-        className={`relative inline-flex items-center gap-1.5 pl-3 pr-2 sm:pl-4 sm:pr-3 -ml-px rounded-r-full border whitespace-nowrap transition-colors duration-300 ${border} ${
-          isDark ? 'bg-zinc-950 text-zinc-400' : 'bg-white text-zinc-600'
+        className={`relative inline-flex items-center gap-1.5 pl-3 pr-1.5 whitespace-nowrap ${
+          isDark ? 'text-zinc-400' : 'text-zinc-600'
         }`}
       >
         <span
@@ -156,13 +168,10 @@ export default function FollowButton() {
           className={`font-bold tabular-nums ${isDark ? 'text-white' : 'text-black'}`}
         >
           {!hasLoaded && followerCount === null ? (
-            <span className="inline-block w-5 h-3.5 animate-pulse bg-zinc-500/40 rounded-sm align-middle" />
+            <span className="inline-block w-5 h-3.5 animate-pulse bg-zinc-500/40 align-middle" />
           ) : (
             formatFollowerCount(followerCount)
           )}
-        </span>
-        <span className="hidden sm:inline">
-          {followerCount === 1 ? 'follower' : 'followers'}
         </span>
 
         {/* Info icon + tooltip */}
@@ -178,30 +187,25 @@ export default function FollowButton() {
             onFocus={() => setShowTooltip(true)}
             onBlur={() => setShowTooltip(false)}
             aria-label="Follower anonymity information"
-            className={`p-1 rounded-full transition-colors cursor-pointer flex items-center justify-center ${
+            className={`p-1 rounded-[2px] transition-colors cursor-pointer flex items-center justify-center ${
               isDark
-                ? 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800'
-                : 'text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100'
+                ? 'text-zinc-500 hover:text-zinc-200'
+                : 'text-zinc-400 hover:text-zinc-900'
             }`}
           >
-            <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <Info className="w-3.5 h-3.5" />
           </button>
 
           {showTooltip && (
             <div
               role="tooltip"
-              className={`follow-tip-in absolute top-full mt-3 right-0 w-56 sm:w-64 max-w-[85vw] p-3 rounded-lg text-xs leading-relaxed whitespace-normal z-[100] shadow-2xl border select-none ${
+              className={`follow-tip-in absolute top-full mt-3 right-0 w-56 sm:w-64 max-w-[85vw] p-3 rounded-[3px] text-xs leading-relaxed whitespace-normal z-[100] border-[1.5px] select-none ${
                 isDark
-                  ? 'bg-zinc-900 border-zinc-800 text-zinc-300 shadow-black/80'
-                  : 'bg-white border-zinc-200 text-zinc-700 shadow-zinc-400/40'
+                  ? 'bg-zinc-900 border-zinc-500 text-zinc-300'
+                  : 'bg-white border-zinc-900 text-zinc-800'
               }`}
             >
               You’ll remain anonymous. No personal data will be stored, and once you follow, you won’t be able to unfollow.
-              <div
-                className={`absolute right-2.5 bottom-full w-2 h-2 translate-y-1 rotate-45 border-l border-t ${
-                  isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200'
-                }`}
-              />
             </div>
           )}
         </div>

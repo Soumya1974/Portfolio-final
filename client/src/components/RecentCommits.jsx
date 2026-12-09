@@ -1,28 +1,43 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { GitCommit, ExternalLink, RefreshCw, GitBranch, Terminal } from 'lucide-react';
+import { GitCommit, ExternalLink, RefreshCw, GitBranch } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
+import { getPublicGithubEvents } from '../utils/githubEvents';
+
+const COMMITS_CACHE_KEY = 'gh_recent_commits_Soumya1974_v1';
+
+function readCachedCommits() {
+  try {
+    const raw = localStorage.getItem(COMMITS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function RecentCommits() {
   const { isDark } = useTheme();
-  const [commits, setCommits] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [commits, setCommits] = useState(() => readCachedCommits());
+  const [loading, setLoading] = useState(() => readCachedCommits().length === 0);
   const [error, setError] = useState(null);
 
-  const fetchGithubCommits = async () => {
-    setLoading(true);
+  const fetchGithubCommits = async (forceRefresh = false) => {
+    if (commits.length === 0 || forceRefresh) {
+      setLoading(true);
+    }
     setError(null);
     try {
-      // Fetch public events for user Soumya1974 via axios
-      const response = await axios.get('https://api.github.com/users/Soumya1974/events/public');
-      const data = response.data;
+      const data = await getPublicGithubEvents(forceRefresh);
+      const cachedBySha = new Map(readCachedCommits().map((items) => [items.fullSha, items]));
 
       // Filter for PushEvent events which contain actual pushed commits
-      const pushEvents = data.filter(event => event.type === 'PushEvent').slice(0, 3);
+      const pushEvents = data.filter((event) => event.type === 'PushEvent').slice(0, 3);
 
       const commitPromises = pushEvents.map(async (event) => {
         const repoName = event.repo.name;
-        const createdAt = new Date(event.created_at);
+        const createdAt = event.created_at;
         const refName = event.payload?.ref ? event.payload.ref.replace('refs/heads/', '') : 'main';
 
         // 1. If payload contains commit details directly in commits array
@@ -36,24 +51,29 @@ export default function RecentCommits() {
             repo: repoName,
             branch: refName,
             date: createdAt,
-            url: `https://github.com/${repoName}/commit/${sha}`
+            url: `https://github.com/${repoName}/commit/${sha}`,
           };
         }
 
-        // 2. If payload contains head SHA (typical for GitHub public events feed)
+        // 2. If payload contains head SHA, reuse cached message if we already fetched it
         if (event.payload && event.payload.head) {
           const headSha = event.payload.head;
-          let commitMessage = `Pushed updates to ${refName}`;
+          const cached = cachedBySha.get(headSha);
+          if (cached && cached.message && !cached.message.startsWith('Pushed updates to ')) {
+            return { ...cached, date: createdAt };
+          }
 
+          let commitMessage = `Pushed updates to ${refName}`;
           try {
-            // Fetch individual commit details from GitHub API via axios
-            const commitRes = await axios.get(`https://api.github.com/repos/${repoName}/commits/${headSha}`);
-            if (commitRes.data && commitRes.data.commit && commitRes.data.commit.message) {
+            const commitRes = await axios.get(
+              `https://api.github.com/repos/${repoName}/commits/${headSha}`,
+              { timeout: 4000 }
+            );
+            if (commitRes.data?.commit?.message) {
               commitMessage = commitRes.data.commit.message.split('\n')[0];
             }
-          } catch (e) {
+          } catch {
             // Fallback message if rate-limited or private repo
-            commitMessage = `Pushed updates to ${refName}`;
           }
 
           return {
@@ -63,28 +83,41 @@ export default function RecentCommits() {
             repo: repoName,
             branch: refName,
             date: createdAt,
-            url: `https://github.com/${repoName}/commit/${headSha}`
+            url: `https://github.com/${repoName}/commit/${headSha}`,
           };
         }
 
         return null;
       });
 
-      const resolvedCommits = (await Promise.all(commitPromises)).filter(Boolean);
-      setCommits(resolvedCommits.slice(0, 3));
+      const resolvedCommits = (await Promise.all(commitPromises)).filter(Boolean).slice(0, 3);
+      setCommits(resolvedCommits);
+      try {
+        localStorage.setItem(COMMITS_CACHE_KEY, JSON.stringify(resolvedCommits));
+      } catch {
+        // Ignore storage errors
+      }
     } catch (err) {
       console.error('Failed to fetch GitHub commits:', err);
-      setError('Unable to load GitHub commits right now.');
+      if (commits.length === 0) {
+        const isRateLimited = err.response?.status === 403;
+        setError(
+          isRateLimited
+            ? 'GitHub API rate limit reached. Please try again shortly.'
+            : 'Unable to load GitHub commits right now.'
+        );
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchGithubCommits();
+    fetchGithubCommits(false);
   }, []);
 
-  const formatRelativeTime = (date) => {
+  const formatRelativeTime = (dateInput) => {
+    const date = new Date(dateInput);
     const now = new Date();
     const diffInSeconds = Math.floor((now - date) / 1000);
 
@@ -107,7 +140,7 @@ export default function RecentCommits() {
         </h2>
 
         <button
-          onClick={fetchGithubCommits}
+          onClick={() => fetchGithubCommits(true)}
           disabled={loading}
           className={`px-2.5 py-1 rounded-md transition-all duration-200 cursor-pointer flex items-center gap-1.5 text-xs font-mono-code ${isDark
               ? 'text-zinc-400 hover:text-white hover:bg-zinc-900'
@@ -139,8 +172,8 @@ export default function RecentCommits() {
             }`}>
             <p>{error}</p>
             <button
-              onClick={fetchGithubCommits}
-              className="mt-2 text-emerald-500 hover:underline font-semibold"
+              onClick={() => fetchGithubCommits(true)}
+              className="mt-2 text-gray-500 hover:underline font-semibold"
             >
               Try Again
             </button>

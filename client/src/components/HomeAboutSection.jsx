@@ -50,7 +50,7 @@ export default function HomeAboutSection() {
           isDark ? 'text-white' : 'text-black'
         }`}
       >
-        Soumya
+        Backend Developer
       </h1>
 
       <div className="space-y-4 font-sans">
@@ -61,7 +61,7 @@ export default function HomeAboutSection() {
             isDark ? 'text-zinc-100' : 'text-zinc-900'
           }`}
         >
-          I build full-stack apps with TypeScript, React and Express, backed by Go services,
+          I build full-stack apps with TypeScript, React and Express, backed by Node.js & Go services,
           PostgreSQL, MongoDB and Redis, and I ship them with Docker, AWS and GitHub Actions.
         </p>
 

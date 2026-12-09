@@ -102,7 +102,7 @@ export default function ProjectsSection() {
         <h2 className={`text-xl font-bold tracking-tight transition-colors duration-300 ${
           isDark ? 'text-white' : 'text-black'
         }`}>
-          Projects By Me
+          Projects
         </h2>
       </div>
 

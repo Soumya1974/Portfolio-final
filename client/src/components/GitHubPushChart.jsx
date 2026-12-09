@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { GitBranch, ExternalLink } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
+import { getPublicGithubEvents } from '../utils/githubEvents';
 
 const GITHUB_USERNAME = 'Soumya1974';
 
@@ -23,10 +23,7 @@ export default function GitHubPushChart() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const eventsRes = await axios.get(
-          `https://api.github.com/users/${GITHUB_USERNAME}/events/public?per_page=100`
-        );
-        const events = eventsRes.data;
+        const events = await getPublicGithubEvents();
 
         // Push counts per day (last 14 days)
         const now = new Date();
@@ -314,7 +311,7 @@ export default function GitHubPushChart() {
             }`}
           >
             <h3
-              className={`text-xs font-bold uppercase tracking-wider mb-3 transition-colors duration-300 ${
+              className={`text-xs font-bold mb-3 transition-colors duration-300 ${
                 isDark ? 'text-zinc-400' : 'text-zinc-500'
               }`}
             >

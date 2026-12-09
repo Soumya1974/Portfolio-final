@@ -24,7 +24,7 @@ export default function ConnectSection({ setActiveTab }) {
       </div>
 
       {/* Simple Text Links */}
-      <div className="flex flex-wrap items-center gap-4 pt-1 font-mono-code text-sm">
+      <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-sm">
         <button
           onClick={() => setActiveTab('contact')}
           className={`inline-flex items-center space-x-1.5 font-semibold underline underline-offset-4 transition-colors cursor-pointer ${
