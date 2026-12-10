@@ -384,23 +384,44 @@ export default function App() {
     return () => observer.disconnect();
   }, [pageLoading]);
 
-  // Navbar click -> smooth scroll to primary page
+  // Navbar click -> smooth scroll to primary page (with snap temporarily disabled so mobile lands dead-center)
+  const navScrollTimerRef = useRef(null);
   const handleNavClick = (pageName) => {
     setActiveTab(pageName);
     const primaryIndexMap = { home: 1, about: 2, contact: 3, hobbies: 4 };
     const targetIdx = primaryIndexMap[pageName] ?? 1;
 
     const container = scrollContainerRef.current;
-    if (container) {
-      isInternalScrollRef.current = true;
-      const width = container.clientWidth;
-      if (width > 0) {
-        container.scrollTo({ left: width * targetIdx, behavior: 'smooth' });
+    if (!container) return;
+
+    const width = container.clientWidth;
+    if (width <= 0) return;
+
+    if (navScrollTimerRef.current) clearTimeout(navScrollTimerRef.current);
+    isInternalScrollRef.current = true;
+    container.classList.add('programmatic-scroll');
+
+    const targetX = width * targetIdx;
+    container.scrollTo({ left: targetX, behavior: 'smooth' });
+
+    const finishNavScroll = () => {
+      container.removeEventListener('scrollend', finishNavScroll);
+      if (navScrollTimerRef.current) clearTimeout(navScrollTimerRef.current);
+
+      const finalWidth = container.clientWidth || width;
+      const exactTarget = finalWidth * targetIdx;
+      if (Math.abs(container.scrollLeft - exactTarget) > 1) {
+        container.classList.add('no-smooth-scroll');
+        container.scrollLeft = exactTarget;
+        void container.offsetHeight;
+        container.classList.remove('no-smooth-scroll');
       }
-      setTimeout(() => {
-        isInternalScrollRef.current = false;
-      }, 1000);
-    }
+      container.classList.remove('programmatic-scroll');
+      isInternalScrollRef.current = false;
+    };
+
+    container.addEventListener('scrollend', finishNavScroll, { once: true });
+    navScrollTimerRef.current = setTimeout(finishNavScroll, 750);
   };
 
   // Wheel / trackpad: exactly one page per gesture, using native smooth scroll

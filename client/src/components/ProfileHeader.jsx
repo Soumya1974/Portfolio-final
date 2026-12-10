@@ -150,7 +150,7 @@ export default function ProfileHeader() {
               )}
             </span>
             <span aria-hidden="true">,</span>
-            <span>22 Years old</span>
+            <span>22 Years</span>
           </div>
 
           {/* Small description with ...more toggle */}

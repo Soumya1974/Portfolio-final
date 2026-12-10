@@ -97,3 +97,7 @@ body {
   scroll-snap-type: none !important;
   scroll-behavior: auto !important;
 }
+
+.snap-slider-container.programmatic-scroll {
+  scroll-snap-type: none !important;
+}
