@@ -35,6 +35,7 @@ export default function App() {
 
   const scrollContainerRef = useRef(null);
   const pageRefs = useRef([]);
+  const progressBarRef = useRef(null);
   const isInternalScrollRef = useRef(false);
   const isResettingRef = useRef(false);
   const isInitializedRef = useRef(false);
@@ -265,17 +266,35 @@ export default function App() {
 
       const progress = container.scrollLeft / width;
 
+      // Sync live swipe indicator bar across the 4 primary tabs [1..4]
+      if (progressBarRef.current) {
+        const normalized = ((progress - 1) % 4 + 4) % 4;
+        progressBarRef.current.style.transform = `translateX(${(normalized * 100).toFixed(2)}%)`;
+      }
+
       pageRefs.current.forEach((el, slideIdx) => {
         if (!el) return;
         const diff = slideIdx - progress;
         const absDiff = Math.abs(diff);
 
-        const rotateY = Math.max(-10, Math.min(10, diff * -8));
-        const scale = 1 - Math.min(0.04, absDiff * 0.035);
+        const rotateY = Math.max(-14, Math.min(14, diff * -12));
+        const scale = 1 - Math.min(0.06, absDiff * 0.06);
+        const translateZ = -Math.min(40, absDiff * 36);
+        const opacity = 1 - Math.min(0.35, absDiff * 0.35);
         const origin = diff > 0.01 ? 'left center' : diff < -0.01 ? 'right center' : 'center center';
 
-        el.style.transform = `perspective(1200px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        el.style.transform = `perspective(1200px) translateZ(${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         el.style.transformOrigin = origin;
+        el.style.opacity = opacity.toFixed(3);
+
+        // Collapse off-screen slides so shorter tabs (About/Contact/Hobbies) don't inherit Home's tall scroll height
+        if (absDiff >= 0.99) {
+          el.style.maxHeight = '100vh';
+          el.style.overflow = 'hidden';
+        } else {
+          el.style.maxHeight = '';
+          el.style.overflow = '';
+        }
       });
     };
 
@@ -526,11 +545,9 @@ export default function App() {
     switch (pageName) {
       case 'home':
         return (
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full space-y-6 pb-12 pt-2">
-            <ProfileHeader />
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full space-y-6 pb-12 pt-4">
             <div className="relative">
               <div className="relative z-10">
-                {/* <ProfileInfo /> */}
                 <HomeAboutSection />
               </div>
             </div>
@@ -567,7 +584,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen font-sans transition-colors duration-300 overflow-x-hidden ${
+      className={`min-h-screen font-sans transition-colors duration-300 overflow-x-clip ${
         isDark
           ? 'bg-black text-white selection:bg-white selection:text-black'
           : 'bg-white text-black selection:bg-zinc-900 selection:text-white'
@@ -600,7 +617,28 @@ export default function App() {
       {/* Top Navbar Header */}
       <Navbar activeTab={activeTab} setActiveTab={handleNavClick} />
 
-      {/* Infinite horizontal snap container */}
+      {/* Profile Section (scrolls vertically with page, stays fixed horizontally during swipes) */}
+      <div className="w-full z-20">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full pb-6 sm:pb-8">
+          <ProfileHeader />
+        </div>
+        {/* Live Swipe Progress Track */}
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full">
+          <div className={`relative w-full h-[1px] overflow-hidden ${
+            isDark ? 'bg-zinc-900' : 'bg-zinc-200'
+          }`}>
+            <div
+              ref={progressBarRef}
+              className={`h-full w-1/4 will-change-transform ${
+                isDark ? 'bg-white' : 'bg-black'
+              }`}
+              style={{ transform: 'translateX(0%)' }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Infinite horizontal snap container for content below ProfileHeader */}
       <main
         ref={scrollContainerRef}
         onMouseDown={handleMouseDown}
@@ -608,7 +646,7 @@ export default function App() {
         onMouseUp={handleMouseUpOrLeave}
         onMouseLeave={handleMouseUpOrLeave}
         onClickCapture={handleClickCapture}
-        className={`snap-slider-container w-full h-[calc(100vh-4rem)] select-none cursor-grab active:cursor-grabbing border-0 p-0 m-0 outline-none ring-0 ${
+        className={`snap-slider-container w-full items-start select-none cursor-grab active:cursor-grabbing border-0 p-0 m-0 outline-none ring-0 ${
           isDark ? 'bg-black text-white' : 'bg-white text-black'
         }`}
       >
@@ -617,7 +655,7 @@ export default function App() {
             key={slide.id}
             ref={(el) => (pageRefs.current[slideIdx] = el)}
             data-page={slide.page}
-            className={`snap-slider-page h-full overflow-y-auto overflow-x-hidden box-border border-0 p-0 m-0 outline-none ring-0 ${
+            className={`snap-slider-page box-border border-0 p-0 m-0 outline-none ring-0 ${
               isDark ? 'bg-black text-white' : 'bg-white text-black'
             }`}
           >

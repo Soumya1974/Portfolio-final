@@ -90,7 +90,7 @@ export default function ProfileHeader() {
         {/* Circular Profile Picture */}
         <div className="relative inline-block flex-shrink-0">
           <div
-            className={`w-20 h-20 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 shadow-md transition-all duration-300 hover:scale-105 ${
+            className={`w-24 h-24 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 shadow-md transition-all duration-300 hover:scale-105 ${
               isDark ? 'border-zinc-800 bg-black' : 'border-zinc-200 bg-white'
             }`}
           >

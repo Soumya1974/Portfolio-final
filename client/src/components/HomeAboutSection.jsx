@@ -40,8 +40,8 @@ export default function HomeAboutSection() {
   return (
     <section
       ref={sectionRef}
-      className={`relative z-10 mt-6 pt-8 pb-8 border-t transition-colors duration-300 ${
-        isDark ? 'bg-black border-zinc-800' : 'bg-white border-zinc-200'
+      className={`relative z-10 pt-2 pb-8 transition-colors duration-300 ${
+        isDark ? 'bg-black' : 'bg-white'
       }`}
     >
       <h1
