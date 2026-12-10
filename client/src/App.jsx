@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import Lenis from 'lenis';
 import Navbar from './components/Navbar';
 import ProfileHeader from './components/ProfileHeader';
 import ProfileInfo from './components/ProfileInfo';
@@ -69,6 +70,32 @@ export default function App() {
     const timer = setTimeout(() => setPageLoading(false), 850);
     return () => clearTimeout(timer);
   }, []);
+
+  // Buttery smooth vertical scrolling via Lenis
+  useEffect(() => {
+    if (pageLoading) return;
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 1.2,
+    });
+
+    let rafId;
+    const raf = (time) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, [pageLoading]);
 
   // When splash ends, make sure Home is locked, run a brief classic sideways peek hint, then enable snapping/smooth scrolling
   useEffect(() => {

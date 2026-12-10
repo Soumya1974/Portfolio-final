@@ -88,7 +88,7 @@ export default function TechStackPage() {
         Tech Stack
       </h2>
 
-      <div className={`border-y divide-y ${line} ${isDark ? 'divide-zinc-800' : 'divide-zinc-200'}`}>
+      <div>
         {rows.map((row, i) => (
           <div key={i} className="flex flex-wrap items-center gap-x-8 gap-y-3 py-5">
             {row.map((tech) => (

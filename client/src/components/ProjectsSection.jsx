@@ -74,7 +74,6 @@ export default function ProjectsSection() {
         if (card) {
           card.style.transform = '';
           card.style.zIndex = '';
-          card.style.filter = '';
           card.style.transformOrigin = '';
         }
       });
@@ -95,7 +94,8 @@ export default function ProjectsSection() {
       // Pass 1: compute sticky offset (dy) and current top of every card
       const state = cardRefs.current.map((card, idx) => {
         if (!card) return null;
-        const naturalTop = gridRect.top + (card.offsetTop - grid.offsetTop);
+        // grid has position: relative, so card.offsetTop is already relative to grid
+        const naturalTop = gridRect.top + card.offsetTop;
         const stickyTop = 76 + idx * STAGGER;
         const height = card.offsetHeight;
         const maxOffset = Math.max(0, gridBottom - height - naturalTop);
@@ -117,14 +117,12 @@ export default function ProjectsSection() {
         }
 
         const scale = Math.max(0.88, 1 - buried * 0.04);
-        const brightness = Math.max(0.6, 1 - buried * 0.12);
 
         s.card.style.transformOrigin = 'top center';
         s.card.style.transform =
           s.dy > 0.5 || buried > 0
             ? `translate3d(0, ${s.dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`
             : '';
-        s.card.style.filter = buried > 0.01 ? `brightness(${brightness.toFixed(2)})` : '';
         s.card.style.zIndex = String(10 + i);
       });
     };
@@ -261,9 +259,9 @@ export default function ProjectsSection() {
               {isOpen && (
                 <div
                   onMouseDown={(e) => e.stopPropagation()}
-                  className={`hidden sm:block absolute z-40 right-0 bottom-full mb-2 w-80 ${CARD_PADDING} ${CARD_RADIUS} border shadow-2xl backdrop-blur-xl animate-fadeIn transition-all ${isDark
-                    ? 'bg-zinc-950/95 border-zinc-800 text-white shadow-black/80'
-                    : 'bg-white/95 border-zinc-200 text-black shadow-zinc-400/30'
+                  className={`hidden sm:block absolute z-40 right-0 bottom-full mb-2 w-80 ${CARD_PADDING} ${CARD_RADIUS} border shadow-2xl animate-fadeIn transition-all ${isDark
+                    ? 'bg-zinc-950 border-zinc-800 text-white shadow-black/80'
+                    : 'bg-white border-zinc-200 text-black shadow-zinc-400/30'
                     }`}
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -331,7 +329,7 @@ export default function ProjectsSection() {
                 <div
                   data-project-modal="true"
                   onMouseDown={(e) => e.stopPropagation()}
-                  className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs sm:hidden animate-fadeIn"
+                  className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 sm:hidden animate-fadeIn"
                   onClick={() => setActiveIdx(null)}
                 >
                   <div
