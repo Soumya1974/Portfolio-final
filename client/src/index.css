@@ -81,7 +81,6 @@ body {
   overscroll-behavior-y: contain;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  transform-style: preserve-3d;
   will-change: transform;
 }
 

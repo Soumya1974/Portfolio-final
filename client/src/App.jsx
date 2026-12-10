@@ -334,15 +334,21 @@ export default function App() {
         const diff = slideIdx - progress;
         const absDiff = Math.abs(diff);
 
-        const rotateY = Math.max(-14, Math.min(14, diff * -12));
-        const scale = 1 - Math.min(0.06, absDiff * 0.06);
-        const translateZ = -Math.min(40, absDiff * 36);
-        const opacity = 1 - Math.min(0.35, absDiff * 0.35);
-        const origin = diff > 0.01 ? 'left center' : diff < -0.01 ? 'right center' : 'center center';
+        if (absDiff < 0.005) {
+          el.style.transform = '';
+          el.style.transformOrigin = '';
+          el.style.opacity = '';
+        } else {
+          const rotateY = Math.max(-14, Math.min(14, diff * -12));
+          const scale = 1 - Math.min(0.06, absDiff * 0.06);
+          const translateZ = -Math.min(40, absDiff * 36);
+          const opacity = 1 - Math.min(0.35, absDiff * 0.35);
+          const origin = diff > 0.01 ? 'left center' : diff < -0.01 ? 'right center' : 'center center';
 
-        el.style.transform = `perspective(1200px) translateZ(${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        el.style.transformOrigin = origin;
-        el.style.opacity = opacity.toFixed(3);
+          el.style.transform = `perspective(1200px) translateZ(${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          el.style.transformOrigin = origin;
+          el.style.opacity = opacity.toFixed(3);
+        }
 
         // Collapse off-screen slides so shorter tabs (About/Contact/Hobbies) don't inherit Home's tall scroll height
         if (absDiff >= 0.99) {
