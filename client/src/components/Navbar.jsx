@@ -151,9 +151,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
                   }`}
                 >
                   <span className="flex-1">{item.label}</span>
-                  {active && (
-                    <span className={`w-1.5 h-1.5 rounded-full ${isDark ? 'bg-white' : 'bg-black'}`} />
-                  )}
                 </button>
               );
             })}
