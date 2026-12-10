@@ -21,8 +21,7 @@ export default function YouTubeBanner() {
   const phrases = [
     getGreeting(),
     "Let's connect.",
-    "Swipe sideways!",
-    "Building Constant"
+    "Building Constant",
   ];
 
   const targetText = phrases[phraseIndex];
@@ -140,28 +139,25 @@ export default function YouTubeBanner() {
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
       ---- END COMMENTED OUT ---- */}
 
-      {/* Pixelated Video Banner Background */}
+      {/* Optimized Cloudinary Video Banner Background (Original Colors) */}
       <video
         ref={videoRef}
         autoPlay
         loop
         muted
         playsInline
+        preload="auto"
+        poster="https://res.cloudinary.com/jekcarsz/video/upload/so_0,f_auto,q_auto,w_1280,c_limit/v1796926098/whale_ml0py9.jpg"
         className="absolute inset-0 w-full h-full object-cover"
-        src="/banner/pixalated.mp4"
+        src="https://res.cloudinary.com/jekcarsz/video/upload/f_auto,q_auto,w_1280,c_limit/v1796926098/whale_ml0py9.mp4"
         onEnded={(e) => { e.target.currentTime = 0; e.target.play(); }}
       />
 
-
-      {/* Glassmorphic overlay & text reveal */}
-      <div className={`absolute inset-0 backdrop-blur-[1px] flex items-center justify-center p-4 text-center transition-colors duration-300 ${
-        isDark ? 'bg-black/30' : 'bg-white/30'
-      }`}>
+      {/* High-contrast binary text reveal preserving original video colors */}
+      <div className="absolute inset-0 flex items-center justify-center p-4 text-center bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.45)_0%,rgba(0,0,0,0)_72%)]">
         <div className="max-w-xl">
           {/* Hacker Decoded Changing Text */}
-          <h2 className={`text-lg sm:text-2xl font-bold font-mono tracking-tight flex items-center justify-center ${
-            isDark ? 'text-white' : 'text-black'
-          }`}>
+          <h2 className="text-lg sm:text-2xl font-bold font-mono tracking-tight flex items-center justify-center text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
             {displayText || targetText}
           </h2>
         </div>
