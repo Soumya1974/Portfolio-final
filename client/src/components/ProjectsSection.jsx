@@ -79,10 +79,7 @@ export default function ProjectsSection() {
       return;
     }
 
-    let rafId = null;
-
     const updateStack = () => {
-      rafId = null;
       const grid = gridRef.current;
       if (!grid) return;
 
@@ -98,25 +95,18 @@ export default function ProjectsSection() {
         const desiredOffset = Math.max(0, stickyTop - naturalTop);
         const dy = Math.min(maxOffset, desiredOffset);
 
-        card.style.transform = dy > 0.5 ? `translate3d(0, ${dy.toFixed(1)}px, 0)` : '';
+        card.style.transform = `translate3d(0, ${dy}px, 0)`;
         card.style.zIndex = String(10 + idx);
       });
     };
 
-    const onScroll = () => {
-      if (!rafId) {
-        rafId = requestAnimationFrame(updateStack);
-      }
-    };
-
     updateStack();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('scroll', updateStack, { passive: true });
+    window.addEventListener('resize', updateStack, { passive: true });
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', updateStack);
+      window.removeEventListener('resize', updateStack);
     };
   }, [isMobile]);
 
