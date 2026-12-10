@@ -37,6 +37,8 @@ export default function App() {
   const scrollContainerRef = useRef(null);
   const pageRefs = useRef([]);
   const progressBarRef = useRef(null);
+  const profileSectionRef = useRef(null);
+  const lenisRef = useRef(null);
   const isInternalScrollRef = useRef(false);
   const isResettingRef = useRef(false);
   const isInitializedRef = useRef(false);
@@ -83,6 +85,7 @@ export default function App() {
       wheelMultiplier: 1,
       touchMultiplier: 1.2,
     });
+    lenisRef.current = lenis;
 
     let rafId;
     const raf = (time) => {
@@ -94,8 +97,35 @@ export default function App() {
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, [pageLoading]);
+
+  // Smooth scroll persistence: if scrolled past the bottom of the newly active page,
+  // smoothly glide into its visible bottom area instead of leaving empty space or jumping
+  useEffect(() => {
+    if (pageLoading || !isInitializedRef.current) return;
+    const primaryIndexMap = { home: 1, about: 2, contact: 3, hobbies: 4 };
+    const activeSlideEl = pageRefs.current[primaryIndexMap[activeTab] ?? 1];
+    if (!activeSlideEl) return;
+
+    // Temporarily uncollapse the active slide to measure its true height
+    activeSlideEl.style.maxHeight = '';
+    activeSlideEl.style.overflow = '';
+
+    const headerHeight = 64 + (profileSectionRef.current?.offsetHeight || 0);
+    const contentHeight = activeSlideEl.firstElementChild?.offsetHeight || activeSlideEl.scrollHeight;
+    const totalPageHeight = headerHeight + contentHeight;
+    const maxScrollY = Math.max(0, totalPageHeight - window.innerHeight);
+
+    if (window.scrollY > maxScrollY + 4) {
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(maxScrollY, { duration: 0.55 });
+      } else {
+        window.scrollTo({ top: maxScrollY, behavior: 'smooth' });
+      }
+    }
+  }, [activeTab, pageLoading]);
 
   // When splash ends, make sure Home is locked, run a brief classic sideways peek hint, then enable snapping/smooth scrolling
   useEffect(() => {
@@ -666,7 +696,7 @@ export default function App() {
       <Navbar activeTab={activeTab} setActiveTab={handleNavClick} />
 
       {/* Profile Section (scrolls vertically with page, stays fixed horizontally during swipes) */}
-      <div className="w-full z-20">
+      <div ref={profileSectionRef} className="w-full z-20">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full pb-6 sm:pb-8">
           <ProfileHeader />
         </div>

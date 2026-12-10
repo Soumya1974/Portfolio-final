@@ -67,14 +67,13 @@ export default function ProjectsSection() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Mobile sticky-stack cards driven by window scroll (bypasses horizontal slider overflow-x: auto clipping)
+  // Simple mobile sticky-stack cards while scrolling vertically (bypasses horizontal slider overflow-x: auto)
   useEffect(() => {
     if (!isMobile) {
       cardRefs.current.forEach((card) => {
         if (card) {
           card.style.transform = '';
           card.style.zIndex = '';
-          card.style.transformOrigin = '';
         }
       });
       return;
@@ -91,39 +90,16 @@ export default function ProjectsSection() {
       const gridBottom = gridRect.bottom;
       const STAGGER = 52;
 
-      // Pass 1: compute sticky offset (dy) and current top of every card
-      const state = cardRefs.current.map((card, idx) => {
-        if (!card) return null;
-        // grid has position: relative, so card.offsetTop is already relative to grid
+      cardRefs.current.forEach((card, idx) => {
+        if (!card) return;
         const naturalTop = gridRect.top + card.offsetTop;
         const stickyTop = 76 + idx * STAGGER;
-        const height = card.offsetHeight;
-        const maxOffset = Math.max(0, gridBottom - height - naturalTop);
+        const maxOffset = Math.max(0, gridBottom - card.offsetHeight - naturalTop);
         const desiredOffset = Math.max(0, stickyTop - naturalTop);
         const dy = Math.min(maxOffset, desiredOffset);
-        return { card, dy, height, curTop: naturalTop + dy };
-      });
 
-      // Pass 2: how much later cards have covered each card -> scale + dim
-      state.forEach((s, i) => {
-        if (!s) return;
-        let buried = 0;
-        for (let j = i + 1; j < state.length; j++) {
-          const n = state[j];
-          if (!n) continue;
-          const gap = n.curTop - s.curTop;
-          const p = (s.height - gap) / (s.height - STAGGER);
-          buried += Math.min(1, Math.max(0, p));
-        }
-
-        const scale = Math.max(0.88, 1 - buried * 0.04);
-
-        s.card.style.transformOrigin = 'top center';
-        s.card.style.transform =
-          s.dy > 0.5 || buried > 0
-            ? `translate3d(0, ${s.dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`
-            : '';
-        s.card.style.zIndex = String(10 + i);
+        card.style.transform = dy > 0.5 ? `translate3d(0, ${dy.toFixed(1)}px, 0)` : '';
+        card.style.zIndex = String(10 + idx);
       });
     };
 
@@ -182,7 +158,7 @@ export default function ProjectsSection() {
         </h2>
       </div>
 
-      {/* Cards Container: Mobile = Sticky Stacked Column, Desktop = 2-Column Grid */}
+      {/* Cards Container: Mobile = Simple Sticky Stacked Column, Desktop = 2-Column Grid */}
       <div ref={gridRef} className="relative flex flex-col space-y-6 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-4">
         {projects.map((project, idx) => {
           const isOpen = activeIdx === idx;
