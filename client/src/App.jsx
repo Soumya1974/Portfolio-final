@@ -555,6 +555,7 @@ export default function App() {
   // Mouse drag (desktop): snap is switched off while dragging, then glides one page
   const handleMouseDown = (e) => {
     if (e.button !== 0) return;
+    if (e.target.closest('a, button, input, textarea, select')) return;
     const container = scrollContainerRef.current;
     if (!container) return;
     const width = container.clientWidth || 1;
@@ -590,12 +591,16 @@ export default function App() {
     if (!isMouseDownRef.current) return;
     isMouseDownRef.current = false;
     const container = scrollContainerRef.current;
-    if (!container || !isDraggingRef.current) return;
+    if (!container || !isDraggingRef.current) {
+      didDragRef.current = false;
+      return;
+    }
     isDraggingRef.current = false;
 
     const width = container.clientWidth;
     if (width <= 0) {
       container.classList.remove('dragging');
+      didDragRef.current = false;
       return;
     }
     const s = startSlideIdxRef.current;
@@ -608,6 +613,11 @@ export default function App() {
 
     container.classList.remove('dragging'); // snapping back on
     container.scrollTo({ left: target * width, behavior: 'smooth' });
+
+    // Clear didDragRef after the click event phase so it can never get stuck true
+    setTimeout(() => {
+      didDragRef.current = false;
+    }, 0);
   };
 
   // Don't fire link/button clicks at the end of a drag

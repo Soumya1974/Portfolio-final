@@ -168,6 +168,7 @@ export default function ProjectsSection() {
                     href={project.github}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onMouseDown={(e) => e.stopPropagation()}
                     className={`font-bold text-sm group-hover:underline underline-offset-4 flex items-center gap-1 leading-snug transition-colors ${isDark ? 'text-white' : 'text-black'
                       }`}
                   >
@@ -203,6 +204,7 @@ export default function ProjectsSection() {
                     href={project.github}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onMouseDown={(e) => e.stopPropagation()}
                     className={`flex items-center space-x-1 transition-colors ${isDark ? 'hover:text-white' : 'hover:text-black'
                       }`}
                   >
@@ -210,6 +212,8 @@ export default function ProjectsSection() {
                     <span>Code</span>
                   </a>
                   <button
+                    type="button"
+                    onMouseDown={(e) => e.stopPropagation()}
                     onClick={(e) => handleLiveClick(e, project, idx)}
                     className={`flex items-center space-x-1 cursor-pointer transition-colors ${isOpen
                       ? (isDark ? 'text-white font-bold' : 'text-black font-bold')
@@ -262,7 +266,7 @@ export default function ProjectsSection() {
                         href={project.liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => setActiveIdx(null)}
+                        onClick={() => setTimeout(() => setActiveIdx(null), 50)}
                         className={`w-full py-2 px-3 rounded-lg font-semibold transition-all text-center flex items-center justify-center space-x-1.5 shadow-xs ${isDark
                           ? 'bg-white text-black hover:bg-zinc-200'
                           : 'bg-zinc-900 text-white hover:bg-black'
@@ -277,7 +281,7 @@ export default function ProjectsSection() {
                       href={project.github}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => setActiveIdx(null)}
+                      onClick={() => setTimeout(() => setActiveIdx(null), 50)}
                       className={`w-full py-2 px-3 rounded-lg font-semibold border transition-all text-center flex items-center justify-center space-x-1.5 ${project.status === 'under_development'
                         ? (isDark ? 'bg-white text-black hover:bg-zinc-200 border-transparent' : 'bg-black text-white hover:bg-zinc-800 border-transparent')
                         : (isDark ? 'border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700' : 'border-zinc-200 text-zinc-700 hover:text-black hover:border-black')
@@ -333,7 +337,7 @@ export default function ProjectsSection() {
                           href={project.liveUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={() => setActiveIdx(null)}
+                          onClick={() => setTimeout(() => setActiveIdx(null), 50)}
                           className={`w-full py-2.5 px-4 rounded-lg font-semibold transition-all text-center flex items-center justify-center space-x-1.5 shadow-xs ${isDark
                             ? 'bg-white text-black hover:bg-zinc-200'
                             : 'bg-zinc-900 text-white hover:bg-black'
@@ -348,7 +352,7 @@ export default function ProjectsSection() {
                         href={project.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => setActiveIdx(null)}
+                        onClick={() => setTimeout(() => setActiveIdx(null), 50)}
                         className={`w-full py-2.5 px-4 rounded-lg font-semibold border transition-all text-center flex items-center justify-center space-x-1.5 ${project.status === 'under_development'
                           ? (isDark ? 'bg-white text-black hover:bg-zinc-200 border-transparent' : 'bg-black text-white hover:bg-zinc-800 border-transparent')
                           : (isDark ? 'border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700' : 'border-zinc-200 text-zinc-700 hover:text-black hover:bg-zinc-100')
