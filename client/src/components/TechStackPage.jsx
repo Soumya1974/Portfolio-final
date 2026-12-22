@@ -40,10 +40,10 @@ function TechItem({ tech, isDark }) {
   const failed = srcIdx >= sources.length;
 
   return (
-    <div className="flex items-center gap-2.5 select-none">
+    <div className="flex items-center gap-2 sm:gap-2.5 select-none min-w-0">
       {failed ? (
         <span
-          className={`w-7 h-7 flex items-center justify-center rounded text-[10px] font-bold ${
+          className={`w-6 h-6 sm:w-7 sm:h-7 flex-shrink-0 flex items-center justify-center rounded text-[10px] font-bold ${
             isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-zinc-100 text-zinc-700'
           }`}
         >
@@ -58,11 +58,11 @@ function TechItem({ tech, isDark }) {
           loading="lazy"
           draggable={false}
           onError={() => setSrcIdx((i) => i + 1)}
-          className="w-7 h-7 object-contain pointer-events-none"
+          className="w-6 h-6 sm:w-7 sm:h-7 flex-shrink-0 object-contain pointer-events-none"
         />
       )}
       <span
-        className={`text-sm font-medium whitespace-nowrap ${
+        className={`text-xs sm:text-sm font-medium truncate ${
           isDark ? 'text-zinc-200' : 'text-zinc-800'
         }`}
       >
@@ -90,7 +90,7 @@ export default function TechStackPage() {
 
       <div>
         {rows.map((row, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-x-8 gap-y-3 py-5">
+          <div key={i} className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:gap-x-8 py-4 sm:py-5">
             {row.map((tech) => (
               <TechItem key={tech.name} tech={tech} isDark={isDark} />
             ))}

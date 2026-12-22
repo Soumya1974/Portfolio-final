@@ -16,11 +16,7 @@ export default function SocialLinks() {
     <div
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
-      className={`relative z-30 flex items-center space-x-1.5 sm:space-x-2 backdrop-blur-md px-2 py-1 rounded-lg transition-colors duration-300 ${
-        isDark 
-          ? 'text-zinc-400' 
-          : 'text-zinc-600'
-      }`}
+      className="relative z-30 flex items-center space-x-1 sm:space-x-1.5 bg-black/25 backdrop-blur-md px-2 py-1 rounded-lg text-white/85 transition-colors duration-300"
     >
       {links.map((link) => {
         const Icon = link.icon;
@@ -30,9 +26,7 @@ export default function SocialLinks() {
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`p-1 rounded transition-all duration-200 transform hover:scale-125 active:scale-95 ${
-              isDark ? 'hover:text-white hover:bg-zinc-800/80' : 'hover:text-black hover:bg-zinc-100/80'
-            }`}
+            className="p-1 rounded transition-all duration-200 transform hover:scale-125 active:scale-95 hover:text-white hover:bg-white/15"
             title={link.name}
           >
             <Icon className={link.iconSize} />

@@ -20,8 +20,8 @@ export default function YouTubeBanner() {
 
   const phrases = [
     getGreeting(),
-    "Let's connect.",
-    "Building Constant",
+    "Backend Developer.",
+    "DevOps Engineer.",
   ];
 
   const targetText = phrases[phraseIndex];
@@ -66,78 +66,10 @@ export default function YouTubeBanner() {
     };
   }, [phraseIndex]);
 
-  /* ---- COMMENTED OUT: Matrix Binary 0 and 1 Rain Canvas (Theme responsive) ----
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-
-    let animationFrameId;
-    let frameCount = 0;
-
-    const resizeCanvas = () => {
-      if (canvas && canvas.parentElement) {
-        canvas.width = canvas.parentElement.clientWidth;
-        canvas.height = canvas.parentElement.clientHeight;
-      }
-    };
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    const fontSize = 13;
-    const columns = Math.max(1, Math.floor((canvas.width || 600) / fontSize));
-    const drops = Array(columns).fill(1).map(() => Math.floor(Math.random() * -25));
-
-    const draw = () => {
-      frameCount++;
-
-      // Subtle background trail fade effect
-      ctx.fillStyle = isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(244, 244, 245, 0.35)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.font = `${fontSize}px "JetBrains Mono", monospace`;
-
-      for (let i = 0; i < drops.length; i++) {
-        const char = Math.random() > 0.5 ? '1' : '0';
-
-        // Low-opacity, subtle binary stream colors
-        const isBright = Math.random() > 0.88;
-        if (isDark) {
-          ctx.fillStyle = isBright ? 'rgba(255, 255, 255, 0.42)' : 'rgba(161, 161, 170, 0.18)';
-        } else {
-          ctx.fillStyle = isBright ? 'rgba(113, 113, 122, 0.32)' : 'rgba(161, 161, 170, 0.16)';
-        }
-
-        ctx.fillText(char, i * fontSize, drops[i] * fontSize);
-
-        // Slower rain movement: update drop positions every 5 frames
-        if (frameCount % 5 === 0) {
-          if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) {
-            drops[i] = 0;
-          }
-          drops[i]++;
-        }
-      }
-
-      animationFrameId = requestAnimationFrame(draw);
-    };
-
-    draw();
-
-    return () => {
-      window.removeEventListener('resize', resizeCanvas);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, [isDark]);
-  ---- END COMMENTED OUT ---- */
-
   return (
-    <div className={`relative w-full h-32 sm:h-40 rounded-lg overflow-hidden border shadow-xs transition-colors duration-300 ${
+    <div className={`relative w-full h-24 sm:h-36 rounded-lg overflow-hidden border shadow-xs transition-colors duration-300 ${
       isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-100 border-zinc-200'
     }`}>
-      {/* ---- COMMENTED OUT: Falling Binary 0 & 1 Matrix Rain ----
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
-      ---- END COMMENTED OUT ---- */}
 
       {/* Optimized Cloudinary Video Banner Background (Original Colors) */}
       <video

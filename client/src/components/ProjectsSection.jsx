@@ -33,13 +33,13 @@ const projects = [
     badge: 'Full Stack'
   },
   {
-    title: 'Cashflow',
-    description: 'Redux-powered personal finance application tracking income, expenses, and structured budget analytics with complete CRUD functionality.',
-    tags: ['React', 'Redux', 'Node.js', 'Express', 'MongoDB'],
-    github: 'https://github.com/Soumya1974/CashFlow',
-    liveUrl: 'https://cashflow-expensetracker.netlify.app/',
-    status: 'live',
-    badge: 'Fintech'
+    title: 'AI Text Rephraser',
+    description: 'Chrome Extension (MV3) using AI to rephrase selected webpage text via right-click and automatically replace it in-place via a Node/Express backend.',
+    tags: ['Chrome MV3', 'JavaScript', 'Node.js', 'Express', 'Gemini / Groq'],
+    github: 'https://github.com/Soumya1974/Auto-Rewrite-Chrome-Extension',
+    liveUrl: null,
+    status: 'under_development',
+    badge: 'Chrome Extension'
   }
 ];
 
@@ -49,7 +49,7 @@ const CARD_RADIUS = 'rounded';
 const CARD_GAP = 'gap-4';
 const SECTION_TO_GRID_GAP = 'mb-5';
 
-export default function ProjectsSection() {
+export default function ProjectsSection({ isClone = false }) {
   const { isDark } = useTheme();
   const [activeIdx, setActiveIdx] = useState(null);
   const [isMobile, setIsMobile] = useState(
@@ -69,7 +69,7 @@ export default function ProjectsSection() {
 
   // Simple mobile sticky-stack cards while scrolling vertically (bypasses horizontal slider overflow-x: auto)
   useEffect(() => {
-    if (!isMobile) {
+    if (!isMobile || isClone) {
       cardRefs.current.forEach((card) => {
         if (card) {
           card.style.transform = '';
@@ -108,7 +108,7 @@ export default function ProjectsSection() {
       window.removeEventListener('scroll', updateStack);
       window.removeEventListener('resize', updateStack);
     };
-  }, [isMobile]);
+  }, [isMobile, isClone]);
 
   const handleLiveClick = (e, project, idx) => {
     e.preventDefault();

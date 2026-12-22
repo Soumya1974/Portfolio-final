@@ -17,12 +17,27 @@ const FULL_DESCRIPTION =
   "I'm a backend developer by profession, and I also take on freelance projects in my free time.";
 const SHORT_DESCRIPTION = 'Backend developer & freelancer';
 
+const FOLLOWER_COUNT_CACHE_KEY = 'soumya_follower_count_cache';
+
+function readCachedFollowerCount() {
+  try {
+    const raw = localStorage.getItem(FOLLOWER_COUNT_CACHE_KEY);
+    if (raw !== null) {
+      const parsed = Number(raw);
+      if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
 export default function ProfileHeader() {
   const { isDark } = useTheme();
-  const [followerCount, setFollowerCount] = useState(null);
+  const [followerCount, setFollowerCount] = useState(() => readCachedFollowerCount());
   const [isFollowing, setIsFollowing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [hasLoaded, setHasLoaded] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(() => readCachedFollowerCount() !== null);
   const [descExpanded, setDescExpanded] = useState(false);
   const [showMoreLinks, setShowMoreLinks] = useState(false);
 
@@ -40,8 +55,14 @@ export default function ProfileHeader() {
       try {
         const { data } = await axios.get(`${BACKEND_URL}/api/followers/status`);
         if (isMounted && data.success) {
-          setFollowerCount(typeof data.count === 'number' ? data.count : 0);
+          const liveCount = typeof data.count === 'number' ? data.count : 0;
+          setFollowerCount(liveCount);
           setIsFollowing(Boolean(data.hasFollowed));
+          try {
+            localStorage.setItem(FOLLOWER_COUNT_CACHE_KEY, String(liveCount));
+          } catch {
+            // Ignore storage errors
+          }
         }
       } catch (err) {
         console.warn('Could not fetch follower status from server:', err.response?.data?.error || err.message);
@@ -68,6 +89,11 @@ export default function ProfileHeader() {
       if (data.success || data.alreadyFollowing) {
         if (typeof data.count === 'number') {
           setFollowerCount(data.count);
+          try {
+            localStorage.setItem(FOLLOWER_COUNT_CACHE_KEY, String(data.count));
+          } catch {
+            // Ignore storage errors
+          }
         }
         setIsFollowing(true);
       } else {
@@ -81,16 +107,16 @@ export default function ProfileHeader() {
   };
 
   return (
-    <div className="w-full pt-4 sm:pt-6">
+    <div className="w-full pt-2 sm:pt-4">
       {/* Banner at top, under Navbar */}
       <YouTubeBanner />
 
       {/* YouTube-style Channel Header Layout: Avatar on Left, Details on Right */}
-      <div className="mt-4 sm:mt-6 flex items-start gap-4 sm:gap-6">
+      <div className="mt-3 sm:mt-5 flex items-start gap-3.5 sm:gap-6">
         {/* Circular Profile Picture */}
         <div className="relative inline-block flex-shrink-0">
           <div
-            className={`w-24 h-24 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 shadow-md transition-all duration-300 hover:scale-105 ${
+            className={`w-20 h-20 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 shadow-md transition-all duration-300 hover:scale-105 ${
               isDark ? 'border-zinc-800 bg-black' : 'border-zinc-200 bg-white'
             }`}
           >
@@ -112,20 +138,20 @@ export default function ProfileHeader() {
           /> */}
         </div>
 
-        {/* Right Side Details Stack */}
-        <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
+        {/* Right Side Details Stack — curved left edge hugging the circular avatar */}
+        <div className="min-w-0 flex-1 space-y-1 sm:space-y-2">
           {/* Name in previous font style (JetBrains Mono via h1 / font-mono) */}
           <h1
-            className={`font-mono text-xl sm:text-3xl font-bold tracking-tight leading-tight transition-colors duration-300 ${
+            className={`font-mono text-lg sm:text-3xl font-bold tracking-tighter [word-spacing:-0.18em] leading-tight transition-colors duration-300 -ml-2 sm:-ml-4 ${
               isDark ? 'text-white' : 'text-black'
             }`}
           >
             Soumya Ranjan Sahoo
           </h1>
 
-          {/* Metadata Line: @1974.soumya • X followers • 22 Years old */}
+          {/* Metadata Line: @1974.soumya • X followers • 22 Years */}
           <div
-            className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs sm:text-sm font-sans ${
+            className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-sm font-sans ml-0.5 sm:ml-1 ${
               isDark ? 'text-zinc-400' : 'text-zinc-600'
             }`}
           >
@@ -133,14 +159,15 @@ export default function ProfileHeader() {
               href="https://www.instagram.com/1974.soumya?stkn=MXU4b3RodGE2d3dpaw=="
               target="_blank"
               rel="noopener noreferrer"
-              className={`font-medium transition-colors hover:underline underline-offset-2 ${
+              className={`font-medium whitespace-nowrap transition-colors hover:underline underline-offset-2 ${
                 isDark ? 'text-zinc-200 hover:text-white' : 'text-zinc-900 hover:text-black'
               }`}
             >
               @1974.soumya
             </a>
-            <span aria-hidden="true">,</span>
+            <span aria-hidden="true">•</span>
             <span
+              className="whitespace-nowrap"
               title={`${(followerCount ?? 0).toLocaleString()} ${followerCount === 1 ? 'follower' : 'followers'}`}
             >
               {!hasLoaded && followerCount === null ? (
@@ -149,13 +176,13 @@ export default function ProfileHeader() {
                 `${formatFollowerCount(followerCount)} ${followerCount === 1 ? 'follower' : 'followers'}`
               )}
             </span>
-            <span aria-hidden="true">,</span>
-            <span>22 Years</span>
+            <span aria-hidden="true">•</span>
+            <span className="whitespace-nowrap">22 Years</span>
           </div>
 
-          {/* Small description with ...more toggle */}
+          {/* Small description with ...more toggle (widest equator row) */}
           <p
-            className={`text-xs sm:text-sm leading-relaxed font-sans ${
+            className={`text-xs sm:text-sm leading-relaxed font-sans ml-1 sm:ml-2 ${
               isDark ? 'text-zinc-400' : 'text-zinc-600'
             }`}
           >
@@ -189,28 +216,28 @@ export default function ProfileHeader() {
           </p>
 
           {/* YouTube-style Links */}
-          <div className="pt-0.5 flex flex-col items-start gap-1">
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs sm:text-sm font-sans">
+          <div className="pt-0.5 flex flex-col items-start gap-1 -ml-1 sm:-ml-2">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-sm font-sans max-w-full">
               <a
                 href="https://leetcode.com/u/Soumya_1974/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 group"
+                className="inline-flex items-center gap-1.5 min-w-0 group"
               >
                 <Link2
                   className={`w-3.5 h-3.5 flex-shrink-0 ${
                     isDark ? 'text-zinc-400' : 'text-zinc-500'
                   }`}
                 />
-                <span className="text-sky-500 group-hover:underline underline-offset-2 truncate">
-                  LeetCode
+                <span className="text-sky-500 group-hover:underline underline-offset-2 max-w-[130px] sm:max-w-[175px] truncate inline-block">
+                  leetcode.com/u/Soumya_1974
                 </span>
               </a>
               {!showMoreLinks && (
                 <button
                   type="button"
                   onClick={() => setShowMoreLinks(true)}
-                  className={`font-semibold cursor-pointer hover:underline underline-offset-2 ${
+                  className={`font-semibold whitespace-nowrap cursor-pointer hover:underline underline-offset-2 ${
                     isDark ? 'text-zinc-200' : 'text-zinc-900'
                   }`}
                 >
@@ -220,26 +247,26 @@ export default function ProfileHeader() {
             </div>
 
             {showMoreLinks && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-sans">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-sm font-sans max-w-full">
                 <a
                   href="https://github.com/Soumya1974"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 group"
+                  className="inline-flex items-center gap-1.5 min-w-0 group"
                 >
                   <Link2
                     className={`w-3.5 h-3.5 flex-shrink-0 ${
                       isDark ? 'text-zinc-400' : 'text-zinc-500'
                     }`}
                   />
-                  <span className="text-sky-500 group-hover:underline underline-offset-2 truncate">
-                    GitHub
+                  <span className="text-sky-500 group-hover:underline underline-offset-2 max-w-[140px] sm:max-w-[175px] truncate inline-block">
+                    github.com/Soumya1974
                   </span>
                 </a>
                 <button
                   type="button"
                   onClick={() => setShowMoreLinks(false)}
-                  className={`font-semibold cursor-pointer hover:underline underline-offset-2 ${
+                  className={`font-semibold whitespace-nowrap cursor-pointer hover:underline underline-offset-2 ${
                     isDark ? 'text-zinc-200' : 'text-zinc-900'
                   }`}
                 >
@@ -250,7 +277,7 @@ export default function ProfileHeader() {
           </div>
 
           {/* Follow Button & Info (i) Mark */}
-          <div className="pt-1.5">
+          <div className="pt-1.5 -ml-2 sm:-ml-4">
             <FollowButton
               isFollowing={isFollowing}
               isSubmitting={isSubmitting}

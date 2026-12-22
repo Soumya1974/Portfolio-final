@@ -2,7 +2,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Lenis from 'lenis';
 import Navbar from './components/Navbar';
 import ProfileHeader from './components/ProfileHeader';
-import ProfileInfo from './components/ProfileInfo';
 import HomeAboutSection from './components/HomeAboutSection';
 import ProjectsSection from './components/ProjectsSection';
 import HobbiesSection from './components/HobbiesSection';
@@ -635,7 +634,7 @@ export default function App() {
     }
   };
 
-  const renderPageContent = (pageName) => {
+  const renderPageContent = (pageName, isClone = false) => {
     switch (pageName) {
       case 'home':
         return (
@@ -645,7 +644,7 @@ export default function App() {
                 <HomeAboutSection />
               </div>
             </div>
-            <ProjectsSection />
+            <ProjectsSection isClone={isClone} />
             <TechStackPage />
             <GithubActivity />
             <RecentCommits />
@@ -713,11 +712,34 @@ export default function App() {
 
       {/* Profile Section (scrolls vertically with page, stays fixed horizontally during swipes) */}
       <div ref={profileSectionRef} className="w-full z-20">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full pb-6 sm:pb-8">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full pb-2 sm:pb-4">
           <ProfileHeader />
         </div>
-        {/* Live Swipe Progress Track */}
+        {/* Interactive Channel Tabs + Live Swipe Progress Track */}
         <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full">
+          <div className="grid grid-cols-4 font-mono text-xs sm:text-sm">
+            {PAGES.map((page) => {
+              const isActive = activeTab === page;
+              return (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => handleNavClick(page)}
+                  className={`py-1.5 sm:py-2 text-center transition-colors cursor-pointer ${
+                    isActive
+                      ? isDark
+                        ? 'text-white font-semibold'
+                        : 'text-black font-semibold'
+                      : isDark
+                        ? 'text-zinc-500 hover:text-zinc-300'
+                        : 'text-zinc-400 hover:text-zinc-700'
+                  }`}
+                >
+                  {page}
+                </button>
+              );
+            })}
+          </div>
           <div className={`relative w-full h-[1px] overflow-hidden ${
             isDark ? 'bg-zinc-900' : 'bg-zinc-200'
           }`}>
@@ -753,7 +775,7 @@ export default function App() {
               isDark ? 'bg-black text-white' : 'bg-white text-black'
             }`}
           >
-            {renderPageContent(slide.page)}
+            {renderPageContent(slide.page, slide.isClone)}
           </div>
         ))}
       </main>
