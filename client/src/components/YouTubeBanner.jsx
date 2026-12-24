@@ -67,7 +67,7 @@ export default function YouTubeBanner() {
   }, [phraseIndex]);
 
   return (
-    <div className={`relative w-full h-24 sm:h-36 rounded-lg overflow-hidden border shadow-xs transition-colors duration-300 ${
+    <div className={`relative w-full h-32 sm:h-40 rounded-lg overflow-hidden border shadow-xs transition-colors duration-300 ${
       isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-100 border-zinc-200'
     }`}>
 
